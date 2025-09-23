@@ -2,16 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class StartScreen extends StatelessWidget {
-  const StartScreen(this.startQuiz, {super.key});
+  const StartScreen(this.startQuiz, this.switchTheme, {super.key});
 
   final void Function() startQuiz;
+  final void Function() switchTheme;
 
   @override
   Widget build(context) {
     return Center(
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
+          const SizedBox(height: 80),
+            OutlinedButton.icon(
+            onPressed: switchTheme,
+            style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+            icon: const Icon(Icons.settings),
+            label: const Text('Switch Mode (Light/Dark)'),
+          ),
+          const SizedBox(height: 120),
           Image.asset(
             'assets/images/quiz-logo.png', 
             width: 300,
