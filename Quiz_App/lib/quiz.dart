@@ -17,6 +17,7 @@ class _QuizState extends State<Quiz> {
   List<String> selectedAnswers = [];
 
   var activeScreen = 'start-screen';
+  var currColor = 'dark-mode';
 
   void switchScreen() {
     setState(() {
@@ -31,6 +32,18 @@ class _QuizState extends State<Quiz> {
     });
   }
 
+  void switchColor() {
+    setState(() {
+      if (currColor == "light-mode") {
+        currColor = "dark-mode";
+      } else {
+        currColor = "light-mode";
+      }
+    });
+  }
+
+
+
   void chooseAnswer(String answer) {
     selectedAnswers.add(answer);
 
@@ -44,6 +57,19 @@ class _QuizState extends State<Quiz> {
   @override
   Widget build(context) {
     Widget screenWidget = StartScreen(switchScreen);
+    var currColors;
+    if (currColor == "light-mode") {
+      currColors = [
+                  Color.fromARGB(255, 192, 191, 191),
+                  Color.fromARGB(255, 219, 221, 235),
+                  ] 
+    } else {
+      currColors = [
+                  Color.fromARGB(255, 65, 65, 65),
+                  Color.fromARGB(255, 0, 0, 0),
+                  ] 
+    }
+
 
     if (activeScreen == 'questions-screen') {
       screenWidget = QuestionsScreen(onSelectAnswer: chooseAnswer);
@@ -60,10 +86,10 @@ class _QuizState extends State<Quiz> {
         body: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                Color.fromARGB(255, 65, 65, 65),
-                Color.fromARGB(255, 0, 0, 0),
-              ],
+                colors: [
+                  Color.fromARGB(255, 65, 65, 65),
+                  Color.fromARGB(255, 0, 0, 0),
+                ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
