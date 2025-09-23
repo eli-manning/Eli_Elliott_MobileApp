@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:adv_basics/start_screen.dart';
 import 'package:adv_basics/data/questions.dart';
 import 'package:adv_basics/results_screen.dart';
+import 'package:adv_basics/theme_colors.dart';
 
 class Quiz extends StatefulWidget {
   const Quiz({super.key});
@@ -12,9 +13,14 @@ class Quiz extends StatefulWidget {
     return _QuizState();
   }
 }
-
 class _QuizState extends State<Quiz> {
   List<String> selectedAnswers = [];
+
+  bool isLightMode = false;
+
+  void switchColor() {
+    setState(() => isLightMode = !isLightMode);
+  }
 
   var activeScreen = 'start-screen';
   var currColor = 'dark-mode';
@@ -32,17 +38,6 @@ class _QuizState extends State<Quiz> {
     });
   }
 
-  void switchColor() {
-    setState(() {
-      if (currColor == "light-mode") {
-        currColor = "dark-mode";
-      } else {
-        currColor = "light-mode";
-      }
-    });
-  }
-
-
 
   void chooseAnswer(String answer) {
     selectedAnswers.add(answer);
@@ -56,21 +51,8 @@ class _QuizState extends State<Quiz> {
 
   @override
   Widget build(context) {
-    Widget screenWidget = StartScreen(switchScreen, switchColor, isLightMode: currColor == 'light-mode',
+    Widget screenWidget = StartScreen(switchScreen, switchColor, isLightMode: isLightMode,
   );
-    var currColors;
-    if (currColor == "light-mode") {
-      currColors = [
-                  Color.fromARGB(255, 192, 191, 191),
-                  Color.fromARGB(255, 219, 221, 235),
-                  ]; 
-    } else {
-      currColors = [
-                  Color.fromARGB(255, 65, 65, 65),
-                  Color.fromARGB(255, 0, 0, 0),
-                  ]; 
-    }
-
 
     if (activeScreen == 'questions-screen') {
       screenWidget = QuestionsScreen(onSelectAnswer: chooseAnswer);
@@ -87,7 +69,7 @@ class _QuizState extends State<Quiz> {
         body: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-                colors: currColors,
+                colors: AppTheme.gradient(isLightMode),
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
