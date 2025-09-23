@@ -61,8 +61,8 @@ class _QuizState extends State<Quiz> {
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color.fromARGB(255, 78, 13, 151),
-                Color.fromARGB(255, 107, 15, 168),
+                Color.fromARGB(255, 65, 65, 65),
+                Color.fromARGB(255, 0, 0, 0),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
