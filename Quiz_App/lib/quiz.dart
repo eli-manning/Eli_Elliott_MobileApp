@@ -56,7 +56,8 @@ class _QuizState extends State<Quiz> {
 
   @override
   Widget build(context) {
-    Widget screenWidget = StartScreen(switchScreen, switchColor);
+    Widget screenWidget = StartScreen(switchScreen, switchColor, isLightMode: currColor == 'light-mode',
+  );
     var currColors;
     if (currColor == "light-mode") {
       currColors = [
