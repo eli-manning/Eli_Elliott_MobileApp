@@ -56,18 +56,18 @@ class _QuizState extends State<Quiz> {
 
   @override
   Widget build(context) {
-    Widget screenWidget = StartScreen(switchScreen);
+    Widget screenWidget = StartScreen(switchScreen, switchColor);
     var currColors;
     if (currColor == "light-mode") {
       currColors = [
                   Color.fromARGB(255, 192, 191, 191),
                   Color.fromARGB(255, 219, 221, 235),
-                  ] 
+                  ]; 
     } else {
       currColors = [
                   Color.fromARGB(255, 65, 65, 65),
                   Color.fromARGB(255, 0, 0, 0),
-                  ] 
+                  ]; 
     }
 
 
@@ -84,12 +84,9 @@ class _QuizState extends State<Quiz> {
     return MaterialApp(
       home: Scaffold(
         body: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
-                colors: [
-                  Color.fromARGB(255, 65, 65, 65),
-                  Color.fromARGB(255, 0, 0, 0),
-                ],
+                colors: currColors,
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
