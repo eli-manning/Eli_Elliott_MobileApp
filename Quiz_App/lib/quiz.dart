@@ -49,6 +49,16 @@ class _QuizState extends State<Quiz> {
     }
   }
 
+  void goBack() {
+    if (selectedAnswers.isEmpty) {
+      setState(() {
+      activeScreen = 'start-screen';
+    });
+    } else {
+      selectedAnswers.removeLast();
+    }
+  }
+
   @override
   Widget build(context) {
     Widget screenWidget = StartScreen(
@@ -61,6 +71,7 @@ class _QuizState extends State<Quiz> {
       screenWidget = QuestionsScreen(
         onSelectAnswer: chooseAnswer,
         isLightMode: isLightMode,
+        onBack: goBack,
       );
     }
     if (activeScreen == 'results-screen') {

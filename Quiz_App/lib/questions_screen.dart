@@ -3,16 +3,20 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:adv_basics/answer_button.dart';
 import 'package:adv_basics/data/questions.dart';
 import 'package:adv_basics/quiz_progress.dart';
+import 'package:adv_basics/back_button.dart';
 
 class QuestionsScreen extends StatefulWidget {
   const QuestionsScreen({
     super.key,
     required this.onSelectAnswer,
     required this.isLightMode,
+    required this.onBack
   });
 
+  
   final void Function(String answer) onSelectAnswer;
   final bool isLightMode;
+  final void Function() onBack;
 
   @override
   State<QuestionsScreen> createState() {
@@ -27,6 +31,15 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
     widget.onSelectAnswer(selectedAnswer);
     setState(() {
       currentQuestionIndex++;
+    });
+  }
+
+  onBack() {
+    widget.onBack();
+    setState(() {
+      if (currentQuestionIndex != 0) {
+      currentQuestionIndex--;
+      }
     });
   }
 
@@ -69,6 +82,14 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                 },
               );
             }),
+            const SizedBox(height: 30),
+
+            GoBackButton(
+              onTap: () {
+                onBack();
+              }
+            )
+
           ],
         ),
       ),
