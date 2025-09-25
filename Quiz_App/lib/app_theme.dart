@@ -23,4 +23,7 @@ class AppTheme {
   static Color logoTint(bool isLight) => isLight
       ? const Color.fromARGB(120, 0, 0, 0)
       : const Color.fromARGB(150, 255, 255, 255);
+
+  static bool isLightOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.light;
 }

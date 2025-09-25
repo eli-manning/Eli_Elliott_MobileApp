@@ -4,11 +4,15 @@ import 'package:adv_basics/answer_button.dart';
 import 'package:adv_basics/data/questions.dart';
 import 'package:adv_basics/quiz_progress.dart';
 
-
 class QuestionsScreen extends StatefulWidget {
-  const QuestionsScreen({super.key, required this.onSelectAnswer});
+  const QuestionsScreen({
+    super.key,
+    required this.onSelectAnswer,
+    required this.isLightMode,
+  });
 
   final void Function(String answer) onSelectAnswer;
+  final bool isLightMode;
 
   @override
   State<QuestionsScreen> createState() {
@@ -26,10 +30,12 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
     });
   }
 
-
   @override
   Widget build(context) {
     final currentQuestion = questions[currentQuestionIndex];
+    final questionColor = widget.isLightMode
+        ? const Color.fromARGB(255, 37, 37, 192)
+        : const Color.fromARGB(255, 215, 74, 194);
 
     return SizedBox(
       width: double.infinity,
@@ -42,12 +48,13 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
             QuizProgress(
               current: currentQuestionIndex,
               total: questions.length,
+              isLightMode: widget.isLightMode,
             ),
-            const SizedBox(height:30),
+            const SizedBox(height: 30),
             Text(
               currentQuestion.text,
               style: GoogleFonts.lato(
-                color: const Color.fromARGB(255, 201, 153, 251),
+                color: questionColor,
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
               ),

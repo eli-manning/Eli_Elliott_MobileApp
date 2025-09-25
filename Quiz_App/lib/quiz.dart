@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:adv_basics/start_screen.dart';
 import 'package:adv_basics/data/questions.dart';
 import 'package:adv_basics/results_screen.dart';
-import 'package:adv_basics/theme_colors.dart';
+import 'package:adv_basics/app_theme.dart';
 
 class Quiz extends StatefulWidget {
   const Quiz({super.key});
@@ -13,6 +13,7 @@ class Quiz extends StatefulWidget {
     return _QuizState();
   }
 }
+
 class _QuizState extends State<Quiz> {
   List<String> selectedAnswers = [];
 
@@ -38,7 +39,6 @@ class _QuizState extends State<Quiz> {
     });
   }
 
-
   void chooseAnswer(String answer) {
     selectedAnswers.add(answer);
 
@@ -51,11 +51,17 @@ class _QuizState extends State<Quiz> {
 
   @override
   Widget build(context) {
-    Widget screenWidget = StartScreen(switchScreen, switchColor, isLightMode: isLightMode,
-  );
+    Widget screenWidget = StartScreen(
+      switchScreen,
+      switchColor,
+      isLightMode: isLightMode,
+    );
 
     if (activeScreen == 'questions-screen') {
-      screenWidget = QuestionsScreen(onSelectAnswer: chooseAnswer);
+      screenWidget = QuestionsScreen(
+        onSelectAnswer: chooseAnswer,
+        isLightMode: isLightMode,
+      );
     }
     if (activeScreen == 'results-screen') {
       screenWidget = ResultsScreen(
@@ -69,7 +75,7 @@ class _QuizState extends State<Quiz> {
         body: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-                colors: AppTheme.gradient(isLightMode),
+              colors: AppTheme.gradient(isLightMode),
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),

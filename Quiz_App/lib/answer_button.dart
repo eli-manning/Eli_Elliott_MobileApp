@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
-import 'theme_colors.dart';
+import 'app_theme.dart';
+
 class AnswerButton extends StatelessWidget {
-  const AnswerButton({super.key, required this.answerText, required this.onTap});
+  const AnswerButton({
+    super.key,
+    required this.answerText,
+    required this.onTap,
+  });
 
   final String answerText;
   final void Function() onTap;
@@ -13,7 +18,7 @@ class AnswerButton extends StatelessWidget {
     final bg = isLight
         ? const Color.fromARGB(255, 192, 191, 191)
         : const Color.fromARGB(255, 65, 65, 65);
-    final fg = AppTheme.onBackground(isLight); 
+    final fg = AppTheme.onBackground(isLight);
 
     return ElevatedButton(
       onPressed: onTap,
@@ -21,7 +26,7 @@ class AnswerButton extends StatelessWidget {
         backgroundColor: bg,
         foregroundColor: fg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(40)),
-        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 10)
+        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 10),
       ),
       child: Text(answerText, textAlign: TextAlign.center),
     );

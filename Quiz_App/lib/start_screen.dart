@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:adv_basics/theme_colors.dart';
+import 'package:adv_basics/app_theme.dart';
 
 class StartScreen extends StatelessWidget {
   const StartScreen(
     this.startQuiz,
     this.switchTheme, {
     super.key,
-    required this.isLightMode, 
+    required this.isLightMode,
   });
 
   final void Function() startQuiz;
   final void Function() switchTheme;
-  final bool isLightMode; 
+  final bool isLightMode;
 
   @override
   Widget build(context) {
@@ -29,7 +29,7 @@ class StartScreen extends StatelessWidget {
             onPressed: switchTheme,
             style: OutlinedButton.styleFrom(
               foregroundColor: onBg,
-              side: BorderSide(color: onBg), 
+              side: BorderSide(color: onBg),
             ),
             icon: const Icon(Icons.settings),
             label: Text(isLightMode ? 'Dark Mode' : 'Light Mode'),
