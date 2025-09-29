@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
 
@@ -18,21 +19,23 @@ class GoBackButton extends StatelessWidget {
         : const Color.fromARGB(255, 37, 37, 192);
     final fg = AppTheme.onBackground(isLight);
 
-    return SizedBox(
-      width: 5,
-      child: ElevatedButton(
+    return Align(
+      alignment: Alignment.topLeft,
+      child: ElevatedButton.icon(
         onPressed: onTap,
+        icon: Icon(Icons.arrow_back),
         style: ElevatedButton.styleFrom(
-
           backgroundColor: bg,
           foregroundColor: fg,
-          //shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          minimumSize: Size(0, 36),         // width × height; 0 allows shrinking
-          padding: EdgeInsets.symmetric(horizontal: 8),
-
+          minimumSize: const Size(0, 36),             // allow shrinking width
+          padding: const EdgeInsets.symmetric(horizontal: 8), // small padding
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,   // removes extra touch padding
         ),
-        child: Text("Back", 
-        textAlign: TextAlign.center),
+        label: const Text(
+          "Back",
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 14),            // smaller text
+        ),
       ),
     );
   }
