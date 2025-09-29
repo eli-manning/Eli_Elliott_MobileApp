@@ -86,6 +86,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
 
             GoBackButton(
               onTap: onBack,
+              isLightMode: widget.isLightMode,
             ),
 
           ],
