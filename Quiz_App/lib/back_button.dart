@@ -14,19 +14,26 @@ class GoBackButton extends StatelessWidget {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
     final bg = isLight
-        ? const Color.fromARGB(255, 192, 191, 191)
-        : const Color.fromARGB(255, 65, 65, 65);
+        ? const Color.fromARGB(255, 215, 74, 194)
+        : const Color.fromARGB(255, 37, 37, 192);
     final fg = AppTheme.onBackground(isLight);
 
-    return ElevatedButton(
-      onPressed: onTap,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: bg,
-        foregroundColor: fg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(40)),
-        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 10),
+    return SizedBox(
+      width: 5,
+      child: ElevatedButton(
+        onPressed: onTap,
+        style: ElevatedButton.styleFrom(
+
+          backgroundColor: bg,
+          foregroundColor: fg,
+          //shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          minimumSize: Size(0, 36),         // width × height; 0 allows shrinking
+          padding: EdgeInsets.symmetric(horizontal: 8),
+
+        ),
+        child: Text("Back", 
+        textAlign: TextAlign.center),
       ),
-      child: Text("Back", textAlign: TextAlign.center),
     );
   }
 }
