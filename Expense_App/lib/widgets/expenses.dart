@@ -1,3 +1,4 @@
+import 'package:expense_app/widgets/counter.dart';
 import 'package:expense_app/widgets/expenses_list/expenses_list.dart';
 import 'package:expense_app/widgets/new_expense.dart';
 import 'package:flutter/material.dart';
@@ -75,6 +76,19 @@ class _ExpensesState extends State<Expenses> {
     );
   }
 
+  String _timeRangeText() {
+    switch (_timeRange) {
+      case TimeRange.all:
+        return 'All time';
+      case TimeRange.week:
+        return 'Last week';
+      case TimeRange.month:
+        return 'Last month';
+      case TimeRange.year:
+        return 'Last year';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
@@ -111,13 +125,42 @@ class _ExpensesState extends State<Expenses> {
           ? Column(
               children: [
                 Chart(expenses: _timeFilteredExpenses),
+                Counter(
+                  count: _timeFilteredExpenses.length,
+                  label: _timeRangeText(),
+                ),
+                // Text(
+                //   'Purchases Made(${_timeRangeText()}): ${_timeFilteredExpenses.length}',
+                //   style: Theme.of(context).textTheme.titleLarge,
+                // ),
                 Expanded(child: mainContent),
               ],
             )
           : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: Chart(expenses: _timeFilteredExpenses)),
-                Expanded(child: mainContent),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Chart(expenses: _timeFilteredExpenses),
+                  ),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                        child: Counter(
+                          count: _timeFilteredExpenses.length,
+                          label: _timeRangeText(),
+                        ),
+                      ),
+                      Expanded(child: mainContent),
+                    ],
+                  ),
+                ),
               ],
             ),
     );
