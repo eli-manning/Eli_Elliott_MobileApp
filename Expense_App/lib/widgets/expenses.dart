@@ -3,6 +3,7 @@ import 'package:expense_app/widgets/new_expense.dart';
 import 'package:flutter/material.dart';
 import '../models/expense.dart';
 import 'chart/chart.dart';
+import 'package:expense_app/models/time_range.dart';
 
 class Expenses extends StatefulWidget {
   const Expenses({super.key});
@@ -14,6 +15,14 @@ class Expenses extends StatefulWidget {
 }
 
 class _ExpensesState extends State<Expenses> {
+  TimeRange _timeRange = TimeRange.all;
+
+  List<Expense> get _timeFilteredExpenses {
+    if (_timeRange == TimeRange.all) return _registeredExpenses;
+    final start = _timeRange.startDate();
+    return _registeredExpenses.where((e) => !e.date.isBefore(start)).toList();
+  }
+
   final List<Expense> _registeredExpenses = [
     Expense(
       title: 'Flutter Course',
@@ -31,7 +40,7 @@ class _ExpensesState extends State<Expenses> {
 
   void _openAddExpenseOverlay() {
     showModalBottomSheet(
-      useSafeArea: true ,
+      useSafeArea: true,
       isScrollControlled: true,
       context: context,
       builder: (ctx) => NewExpense(onAddExpense: _addExpense),
@@ -54,11 +63,14 @@ class _ExpensesState extends State<Expenses> {
       SnackBar(
         content: const Text('Expense deleted.'),
         duration: const Duration(seconds: 3),
-        action: SnackBarAction(label: 'Undo', onPressed: (){
-          setState(() {
-            _registeredExpenses.insert(expenseIndex, expense);
-          });
-        }),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            setState(() {
+              _registeredExpenses.insert(expenseIndex, expense);
+            });
+          },
+        ),
       ),
     );
   }
@@ -67,33 +79,47 @@ class _ExpensesState extends State<Expenses> {
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
 
-
     Widget mainContent = const Center(
       child: Text('No expenses found. Start adding some!'),
     );
-    if (_registeredExpenses.isNotEmpty) {
-      mainContent = ExpensesList(expenses: _registeredExpenses, onRemoveExpense: _removeExpense,);
+    if (_timeFilteredExpenses.isNotEmpty) {
+      mainContent = ExpensesList(
+        expenses: _timeFilteredExpenses,
+        onRemoveExpense: _removeExpense,
+      );
     }
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
         title: const Text('Flutter Expense Tracker'),
         actions: [
+          PopupMenuButton<TimeRange>(
+            initialValue: _timeRange,
+            onSelected: (value) => setState(() => _timeRange = value),
+            itemBuilder: (ctx) => const [
+              PopupMenuItem(value: TimeRange.all, child: Text('All time')),
+              PopupMenuItem(value: TimeRange.week, child: Text('Last week')),
+              PopupMenuItem(value: TimeRange.month, child: Text('Last month')),
+              PopupMenuItem(value: TimeRange.year, child: Text('Last year')),
+            ],
+            icon: const Icon(Icons.filter_alt),
+          ),
           IconButton(onPressed: _openAddExpenseOverlay, icon: Icon(Icons.add)),
         ],
       ),
-      body: width < 600 ? Column(
-        children: [
-          Chart(expenses: _registeredExpenses),
-          Expanded(child: mainContent),
-        ],
-      )
-      : Row(
-        children: [
-          Expanded(child: Chart(expenses: _registeredExpenses)),
-          Expanded(child: mainContent),
-        ],
-      )
+      body: width < 600
+          ? Column(
+              children: [
+                Chart(expenses: _timeFilteredExpenses),
+                Expanded(child: mainContent),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: Chart(expenses: _timeFilteredExpenses)),
+                Expanded(child: mainContent),
+              ],
+            ),
     );
   }
 }
