@@ -161,7 +161,7 @@ class _ExpensesState extends State<Expenses> {
       body: width < 600
           ? Column(
               children: [
-                Chart(expenses: filteredExpenses),
+                Chart(expenses: filteredExpenses, timeRangeLabel:  _timeRangeText(),),
 
                 Wrap(
                   spacing: 8,
@@ -205,7 +205,7 @@ class _ExpensesState extends State<Expenses> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Chart(expenses: filteredExpenses),
+                        Chart(expenses: filteredExpenses, timeRangeLabel: _timeRangeText(),),
                         const SizedBox(height: 12),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 40),
