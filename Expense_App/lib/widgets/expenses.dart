@@ -17,24 +17,61 @@ class Expenses extends StatefulWidget {
 
 class _ExpensesState extends State<Expenses> {
   TimeRange _timeRange = TimeRange.all;
+  final Set<Category> _selectedCategories = {};
 
-  List<Expense> get _timeFilteredExpenses {
-    if (_timeRange == TimeRange.all) return _registeredExpenses;
-    final start = _timeRange.startDate();
-    return _registeredExpenses.where((e) => !e.date.isBefore(start)).toList();
+  List<Expense> get filteredExpenses {
+    Iterable<Expense> filtered = _registeredExpenses;
+
+    if (_timeRange != TimeRange.all) {
+      final start = _timeRange.startDate();
+      filtered = filtered.where((e) => !e.date.isBefore(start));
+    }
+
+    if (_selectedCategories.isNotEmpty) {
+      filtered = filtered.where(
+        (e) => _selectedCategories.contains(e.category),
+      );
+    }
+
+    return filtered.toList();
   }
 
   final List<Expense> _registeredExpenses = [
     Expense(
-      title: 'Flutter Course',
+      title: 'This Week - Flutter Course',
       amount: 19.99,
-      date: DateTime.now(),
+      date: DateTime.now().subtract(const Duration(days: 2)),
       category: Category.work,
     ),
     Expense(
-      title: 'Cinema',
+      title: 'This Week - Cinema',
       amount: 15.69,
-      date: DateTime.now(),
+      date: DateTime.now().subtract(const Duration(days: 3)),
+      category: Category.leisure,
+    ),
+
+    Expense(
+      title: 'Last Month - Groceries',
+      amount: 154.23,
+      date: DateTime.now().subtract(const Duration(days: 25)),
+      category: Category.food,
+    ),
+    Expense(
+      title: 'Last Month - Gas',
+      amount: 79.99,
+      date: DateTime.now().subtract(const Duration(days: 40)),
+      category: Category.travel,
+    ),
+    Expense(
+      title: 'One Year Ago - Laptop Repair',
+      amount: 90.00,
+      date: DateTime.now().subtract(const Duration(days: 330)),
+      category: Category.work,
+    ),
+    Expense(
+      title: 'Over a Year Ago - Old Headphones',
+      amount: 49.99,
+      date: DateTime.now().subtract(const Duration(days: 450)),
       category: Category.leisure,
     ),
   ];
@@ -96,9 +133,9 @@ class _ExpensesState extends State<Expenses> {
     Widget mainContent = const Center(
       child: Text('No expenses found. Start adding some!'),
     );
-    if (_timeFilteredExpenses.isNotEmpty) {
+    if (filteredExpenses.isNotEmpty) {
       mainContent = ExpensesList(
-        expenses: _timeFilteredExpenses,
+        expenses: filteredExpenses,
         onRemoveExpense: _removeExpense,
       );
     }
@@ -124,9 +161,32 @@ class _ExpensesState extends State<Expenses> {
       body: width < 600
           ? Column(
               children: [
-                Chart(expenses: _timeFilteredExpenses),
+                Chart(expenses: filteredExpenses, timeRangeLabel:  _timeRangeText(),),
+
+                Wrap(
+                  spacing: 8,
+                  children: Category.values.map((category) {
+                    final isSelected = _selectedCategories.contains(category);
+                    return FilterChip(
+                      label: Text(
+                        category.name[0].toUpperCase() +
+                            category.name.substring(1),
+                      ),
+                      selected: isSelected,
+                      onSelected: (selected) {
+                        setState(() {
+                          if (selected) {
+                            _selectedCategories.add(category);
+                          } else {
+                            _selectedCategories.remove(category);
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
                 Counter(
-                  count: _timeFilteredExpenses.length,
+                  count: filteredExpenses.length,
                   label: _timeRangeText(),
                 ),
                 // Text(
@@ -142,7 +202,55 @@ class _ExpensesState extends State<Expenses> {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(right: 12),
-                    child: Chart(expenses: _timeFilteredExpenses),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Chart(expenses: filteredExpenses, timeRangeLabel: _timeRangeText(),),
+                        const SizedBox(height: 12),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 40),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.start,
+                            children: Category.values.map((category) {
+                              final isSelected = _selectedCategories.contains(
+                                category,
+                              );
+                              return FilterChip(
+                                label: Text(
+                                  category.name[0].toUpperCase() +
+                                      category.name.substring(1),
+                                  style: TextStyle(
+                                    color: isSelected
+                                        ? Theme.of(
+                                            context,
+                                          ).colorScheme.onPrimary
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
+                                  ),
+                                ),
+                                selected: isSelected,
+                                selectedColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.surfaceContainerHighest,
+                                onSelected: (selected) {
+                                  setState(() {
+                                    selected
+                                        ? _selectedCategories.add(category)
+                                        : _selectedCategories.remove(category);
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 ConstrainedBox(
@@ -150,10 +258,11 @@ class _ExpensesState extends State<Expenses> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // COUNTER
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                         child: Counter(
-                          count: _timeFilteredExpenses.length,
+                          count: filteredExpenses.length,
                           label: _timeRangeText(),
                         ),
                       ),
