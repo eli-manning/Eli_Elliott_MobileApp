@@ -1,11 +1,16 @@
+// lib/questions_summary/questions_summary.dart
 import 'package:adv_basics/questions_summary/summary_item.dart';
 import 'package:flutter/widgets.dart';
 
-class QuestionsSummary extends StatelessWidget{
-
-  const QuestionsSummary(this.summaryData, {super.key});
+class QuestionsSummary extends StatelessWidget {
+  const QuestionsSummary(
+    this.summaryData, {
+    super.key,
+    required this.isLightMode,
+  });
 
   final List<Map<String, Object>> summaryData;
+  final bool isLightMode;
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +19,7 @@ class QuestionsSummary extends StatelessWidget{
       child: SingleChildScrollView(
         child: Column(
           children: summaryData.map((data) {
-            return SummaryItem(data);
+            return SummaryItem(data, isLightMode: isLightMode);
           }).toList(),
         ),
       ),
