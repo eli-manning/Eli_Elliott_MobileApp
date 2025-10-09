@@ -237,7 +237,7 @@ class _ExpensesState extends State<Expenses> {
                                 ).colorScheme.primary,
                                 backgroundColor: Theme.of(
                                   context,
-                                ).colorScheme.surfaceVariant,
+                                ).colorScheme.surfaceContainerHighest,
                                 onSelected: (selected) {
                                   setState(() {
                                     selected
