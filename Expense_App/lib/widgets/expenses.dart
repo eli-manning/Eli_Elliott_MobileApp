@@ -26,15 +26,40 @@ class _ExpensesState extends State<Expenses> {
 
   final List<Expense> _registeredExpenses = [
     Expense(
-      title: 'Flutter Course',
+      title: 'This Week - Flutter Course',
       amount: 19.99,
-      date: DateTime.now(),
+      date: DateTime.now().subtract(const Duration(days: 2)),
       category: Category.work,
     ),
     Expense(
-      title: 'Cinema',
+      title: 'This Week - Cinema',
       amount: 15.69,
-      date: DateTime.now(),
+      date: DateTime.now().subtract(const Duration(days: 3)),
+      category: Category.leisure,
+    ),
+
+    Expense(
+      title: 'Last Month - Groceries',
+      amount: 154.23,
+      date: DateTime.now().subtract(const Duration(days: 25)),
+      category: Category.food,
+    ),
+    Expense(
+      title: 'Last Month - Gas',
+      amount: 79.99,
+      date: DateTime.now().subtract(const Duration(days: 40)),
+      category: Category.travel,
+    ),
+    Expense(
+      title: 'One Year Ago - Laptop Repair',
+      amount: 90.00,
+      date: DateTime.now().subtract(const Duration(days: 330)),
+      category: Category.work,
+    ),
+    Expense(
+      title: 'Over a Year Ago - Old Headphones',
+      amount: 49.99,
+      date: DateTime.now().subtract(const Duration(days: 450)),
       category: Category.leisure,
     ),
   ];
