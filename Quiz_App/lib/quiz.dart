@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:adv_basics/start_screen.dart';
 import 'package:adv_basics/data/questions.dart';
 import 'package:adv_basics/results_screen.dart';
+import 'package:adv_basics/app_theme.dart';
 
 class Quiz extends StatefulWidget {
   const Quiz({super.key});
@@ -16,7 +17,14 @@ class Quiz extends StatefulWidget {
 class _QuizState extends State<Quiz> {
   List<String> selectedAnswers = [];
 
+  bool isLightMode = false;
+
+  void switchColor() {
+    setState(() => isLightMode = !isLightMode);
+  }
+
   var activeScreen = 'start-screen';
+  var currColor = 'dark-mode';
 
   void switchScreen() {
     setState(() {
@@ -41,29 +49,45 @@ class _QuizState extends State<Quiz> {
     }
   }
 
+  void goBack() {
+    if (selectedAnswers.isEmpty) {
+      setState(() {
+      activeScreen = 'start-screen';
+    });
+    } else {
+      selectedAnswers.removeLast();
+    }
+  }
+
   @override
   Widget build(context) {
-    Widget screenWidget = StartScreen(switchScreen);
+    Widget screenWidget = StartScreen(
+      switchScreen,
+      switchColor,
+      isLightMode: isLightMode,
+    );
 
     if (activeScreen == 'questions-screen') {
-      screenWidget = QuestionsScreen(onSelectAnswer: chooseAnswer);
+      screenWidget = QuestionsScreen(
+        onSelectAnswer: chooseAnswer,
+        isLightMode: isLightMode,
+        onBack: goBack,
+      );
     }
     if (activeScreen == 'results-screen') {
       screenWidget = ResultsScreen(
         chosenAnswers: selectedAnswers,
         onRestart: restartQuiz,
+        isLightMode: isLightMode,
       );
     }
 
     return MaterialApp(
       home: Scaffold(
         body: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                Color.fromARGB(255, 78, 13, 151),
-                Color.fromARGB(255, 107, 15, 168),
-              ],
+              colors: AppTheme.gradient(isLightMode),
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
