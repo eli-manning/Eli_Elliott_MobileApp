@@ -19,7 +19,7 @@ class _ExpensesState extends State<Expenses> {
   TimeRange _timeRange = TimeRange.all;
   final Set<Category> _selectedCategories = {};
 
- List<Expense> get filteredExpenses {
+  List<Expense> get filteredExpenses {
     Iterable<Expense> filtered = _registeredExpenses;
 
     if (_timeRange != TimeRange.all) {
@@ -202,7 +202,55 @@ class _ExpensesState extends State<Expenses> {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(right: 12),
-                    child: Chart(expenses: filteredExpenses),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Chart(expenses: filteredExpenses),
+                        const SizedBox(height: 12),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 40),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.start,
+                            children: Category.values.map((category) {
+                              final isSelected = _selectedCategories.contains(
+                                category,
+                              );
+                              return FilterChip(
+                                label: Text(
+                                  category.name[0].toUpperCase() +
+                                      category.name.substring(1),
+                                  style: TextStyle(
+                                    color: isSelected
+                                        ? Theme.of(
+                                            context,
+                                          ).colorScheme.onPrimary
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
+                                  ),
+                                ),
+                                selected: isSelected,
+                                selectedColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.surfaceVariant,
+                                onSelected: (selected) {
+                                  setState(() {
+                                    selected
+                                        ? _selectedCategories.add(category)
+                                        : _selectedCategories.remove(category);
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 ConstrainedBox(
@@ -210,6 +258,7 @@ class _ExpensesState extends State<Expenses> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // COUNTER
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                         child: Counter(
