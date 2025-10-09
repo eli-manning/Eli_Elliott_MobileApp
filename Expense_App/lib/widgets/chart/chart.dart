@@ -1,95 +1,140 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-
-import 'package:expense_app/widgets/chart/chart_bar.dart';
 import 'package:expense_app/models/expense.dart';
 
 class Chart extends StatelessWidget {
-  const Chart({super.key, required this.expenses});
+  const Chart({
+    super.key,
+    required this.expenses,
+    required this.timeRangeLabel,
+  });
 
   final List<Expense> expenses;
+  final String timeRangeLabel;
 
-  List<ExpenseBucket> get buckets {
-    return [
-      ExpenseBucket.forCategory(expenses, Category.food),
-      ExpenseBucket.forCategory(expenses, Category.leisure),
-      ExpenseBucket.forCategory(expenses, Category.travel),
-      ExpenseBucket.forCategory(expenses, Category.work),
-    ];
-  }
-
-  double get maxTotalExpense {
-    double maxTotalExpense = 0;
-
-    for (final bucket in buckets) {
-      if (bucket.totalExpenses > maxTotalExpense) {
-        maxTotalExpense = bucket.totalExpenses;
-      }
+  Map<Category, double> get categoryTotals {
+    final totals = <Category, double>{};
+    for (final expense in expenses) {
+      totals[expense.category] =
+          (totals[expense.category] ?? 0) + expense.amount;
     }
-
-    return maxTotalExpense;
+    return totals;
   }
+
+  double get totalAmount => expenses.fold(0, (sum, e) => sum + e.amount);
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode =
-        MediaQuery.of(context).platformBrightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    if (expenses.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Text('No expenses yet.', textAlign: TextAlign.center),
+      );
+    }
+
+    final data = categoryTotals.entries.toList();
+
+    final chartSections = data.map((entry) {
+      final color = _categoryColor(entry.key, colorScheme);
+      final percent = (entry.value / totalAmount) * 100;
+
+      return PieChartSectionData(
+        value: entry.value,
+        title: '${percent.toStringAsFixed(0)}%',
+        titleStyle: TextStyle(
+          color: isDark ? Colors.white : Colors.black,
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+        color: color,
+        radius: 70,
+      );
+    }).toList();
+
     return Container(
       margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.symmetric(
-        vertical: 16,
-        horizontal: 8,
-      ),
-      width: double.infinity,
-      height: 180,
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        gradient: LinearGradient(
-          colors: [
-            Theme.of(context).colorScheme.primary.withOpacity(0.3),
-            Theme.of(context).colorScheme.primary.withOpacity(0.0)
-          ],
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-        ),
+        color: colorScheme.surfaceVariant.withOpacity(0.3),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+          SizedBox(
+            height: 220,
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                for (final bucket in buckets) // alternative to map()
-                  ChartBar(
-                    fill: bucket.totalExpenses == 0
-                        ? 0
-                        : bucket.totalExpenses / maxTotalExpense,
-                  )
+                PieChart(
+                  PieChartData(
+                    sections: chartSections,
+                    centerSpaceRadius: 65,
+                    sectionsSpace: 2,
+                    borderData: FlBorderData(show: false),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '\$${totalAmount.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      timeRangeLabel,
+                      style: TextStyle(
+                        color: colorScheme.onSurface.withOpacity(0.7),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: buckets
-                .map(
-                  (bucket) => Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Icon(
-                        categoryIcons[bucket.category],
-                        color: isDarkMode
-                            ? Theme.of(context).colorScheme.secondary
-                            : Theme.of(context)
-                                .colorScheme
-                                .primary
-                                .withOpacity(0.7),
-                      ),
-                    ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: data.map((entry) {
+              return Chip(
+                backgroundColor: _categoryColor(
+                  entry.key,
+                  colorScheme,
+                ).withOpacity(0.2),
+                label: Text(
+                  '${entry.key.name[0].toUpperCase()}${entry.key.name.substring(1)}: \$${entry.value.toStringAsFixed(2)}',
+                  style: TextStyle(
+                    color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w500,
                   ),
-                )
-                .toList(),
-          )
+                ),
+              );
+            }).toList(),
+          ),
         ],
       ),
     );
+  }
+
+  Color _categoryColor(Category category, ColorScheme colorScheme) {
+    switch (category) {
+      case Category.food:
+        return Colors.orangeAccent;
+      case Category.travel:
+        return Colors.lightBlueAccent;
+      case Category.leisure:
+        return Colors.purpleAccent;
+      case Category.work:
+        return Colors.greenAccent;
+    }
   }
 }
