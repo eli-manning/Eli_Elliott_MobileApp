@@ -3,7 +3,6 @@
 .packages
 .pub-cache/
 .pub/
-build/
 *.lock
 *.log
 **/.metadata
