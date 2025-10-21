@@ -51,6 +51,12 @@ class _TabsScreenState extends ConsumerState<TabsScreen> {
       );
       activePageTitle = 'Your Favorites';
     }
+    else if (_selectedPageIndex == 2) {
+      activePage = MealsScreen(
+        meals: availableMeals,
+      );
+      activePageTitle = 'All Meals';
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(activePageTitle)),
@@ -65,6 +71,7 @@ class _TabsScreenState extends ConsumerState<TabsScreen> {
             label: 'Categories',
           ),
           BottomNavigationBarItem(icon: Icon(Icons.star), label: 'Favorites'),
+          BottomNavigationBarItem(icon: Icon(Icons.food_bank), label: 'Meals'),
         ],
       ),
     );
