@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "980320321683",
+    "project_id": "competisaur-f0cd5",
+    "storage_bucket": "competisaur-f0cd5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:980320321683:android:855611400c82bc59be4d66",
+        "android_client_info": {
+          "package_name": "com.example.competisaur"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAw9_8ESOUsFTBth7hO63qR9dLwVYOnJCI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
