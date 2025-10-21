@@ -1,0 +1,18 @@
+# Flutter/Dart
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+
+# iOS / Xcode
+**/Pods/
+**/DerivedData/
+**/*.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings
+
+# Android / Gradle
+**/.gradle/
+**/local.properties
+
+# Misc
+**/.DS_Store
