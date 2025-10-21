@@ -15,7 +15,7 @@ const availableCategories = [
   Category(id: 'c8', title: 'Asian', color: Colors.lightGreen),
   Category(id: 'c9', title: 'French', color: Colors.pink),
   Category(id: 'c10', title: 'Summer', color: Colors.teal),
-  Category(id: 'c11', title: 'Rocket', color: Colors.red),
+  // Category(id: 'c11', title: 'Rocket', color: Colors.red),
 ];
 
 const dummyMeals = [

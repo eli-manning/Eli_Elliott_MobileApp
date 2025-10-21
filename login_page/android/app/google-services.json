@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "81486682433",
+    "project_id": "csc322a-fa25-man",
+    "storage_bucket": "csc322a-fa25-man.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:81486682433:android:b16169ef72e587968f69c0",
+        "android_client_info": {
+          "package_name": "com.example.login_page"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAnDE5M6SFdVIWbogr01OR6M3Pwf3pwB1k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
