@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:meals/models/category.dart';
 import 'package:meals/models/meal.dart';
-
+// https://d1fd34dzzl09j.cloudfront.net/Images/CFACOM/Daypart%20Hero/Winter23/Winter23-DotCom-ChickenSandwich-M_375x350.jpg?la=en&h=350&w=375
 // Constants in Dart should be written in lowerCamelcase.
 const availableCategories = [
   Category(id: 'c1', title: 'Italian', color: Colors.purple),
