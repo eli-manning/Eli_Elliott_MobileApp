@@ -26,6 +26,10 @@ class MealItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    var hasDietary = meal.isGlutenFree ||
+        meal.isLactoseFree ||
+        meal.isVegan ||
+        meal.isVegetarian;
     final favoriteMeals = ref.watch(favoriteMealsProvider);
 
     bool isFavorite = favoriteMeals.contains(meal);
@@ -57,7 +61,7 @@ class MealItem extends ConsumerWidget {
               right: 0,
               child: Container(
                 color: Colors.black54,
-                padding: const EdgeInsets.all(10.0),
+                padding: EdgeInsets.all(hasDietary ? 10.0 : 0),
                 child: Row(
                   children: [
                     if (meal.isGlutenFree)
