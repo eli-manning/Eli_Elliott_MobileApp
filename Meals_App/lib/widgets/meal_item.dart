@@ -51,73 +51,79 @@ class MealItem extends ConsumerWidget {
                 width: double.infinity,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(10.0),
-              child: Row(
-                children: [
-                  if (meal.isGlutenFree)
-                    Row(
-                      children: [
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Icon(
-                              FontAwesomeIcons.wheatAwn,
-                              color: Colors.amber[700],
-                            ),
-                            Icon(
-                              FontAwesomeIcons.ban,
-                              color: Colors.red.withOpacity(0.6),
-                              size: 22,
-                            ),
-                          ],
-                        ),
-                        SizedBox(width: meal.isLactoseFree ? 9.0 : 4.0,),
-                      ],
-                    ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                color: Colors.black54,
+                padding: const EdgeInsets.all(10.0),
+                child: Row(
+                  children: [
+                    if (meal.isGlutenFree)
+                      Row(
+                        children: [
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Icon(
+                                FontAwesomeIcons.wheatAwn,
+                                color: Colors.amber[700],
+                              ),
+                              Icon(
+                                FontAwesomeIcons.ban,
+                                color: Colors.red.withOpacity(0.6),
+                                size: 22,
+                              ),
+                            ],
+                          ),
+                          SizedBox(width: meal.isLactoseFree ? 9.0 : 4.0),
+                        ],
+                      ),
 
-                  if (meal.isLactoseFree)
-                    Row(
-                      children: [
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Icon(
-                              FontAwesomeIcons.bottleDroplet,
-                              color: Colors.blueGrey,
-                            ),
-                            Icon(
-                              FontAwesomeIcons.ban,
-                              color: Colors.red.withOpacity(0.6),
-                              size: 22,
-                            ),
-                          ],
-                        ),
-                        SizedBox(width: 4),
-                      ],
-                    ),
+                    if (meal.isLactoseFree)
+                      Row(
+                        children: [
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Icon(
+                                FontAwesomeIcons.bottleDroplet,
+                                color: Colors.blueGrey,
+                              ),
+                              Icon(
+                                FontAwesomeIcons.ban,
+                                color: Colors.red.withOpacity(0.6),
+                                size: 22,
+                              ),
+                            ],
+                          ),
+                          SizedBox(width: 4),
+                        ],
+                      ),
 
-                  if (meal.isVegan)
-                    Row(
-                      children: [
-                        Icon(Icons.eco, color: Colors.green, size: 30.0),
-                        SizedBox(width: 4),
-                      ],
-                    ),
+                    if (meal.isVegan)
+                      Row(
+                        children: [
+                          Icon(Icons.eco, color: Colors.green, size: 30.0),
+                          SizedBox(width: 4),
+                        ],
+                      ),
 
-                  if (meal.isVegetarian)
-                    Row(
-                      children: [
-                        Icon(Icons.spa, color: Colors.green, size: 28),
-                        SizedBox(width: 4),
-                      ],
-                    ),
+                    if (meal.isVegetarian)
+                      Row(
+                        children: [
+                          Icon(Icons.spa, color: Colors.green, size: 28),
+                          SizedBox(width: 4),
+                        ],
+                      ),
 
-                  Spacer(),
+                    Spacer(),
 
-                  if (isFavorite)
-                    Row(children: [Icon(Icons.star), SizedBox(width: 4)]),
-                ],
+                    if (isFavorite)
+                      Row(children: [Icon(Icons.star), SizedBox(width: 4)]),
+                  ],
+                ),
               ),
             ),
 
