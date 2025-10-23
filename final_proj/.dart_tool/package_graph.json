@@ -1,13 +1,14 @@
 {
   "roots": [
-    "final_proj"
+    "final_project"
   ],
   "packages": [
     {
-      "name": "final_proj",
-      "version": "1.0.0+1",
+      "name": "final_project",
+      "version": "0.1.0",
       "dependencies": [
-        "cupertino_icons",
+        "flame",
+        "flame_tiled",
         "flutter"
       ],
       "devDependencies": [
@@ -39,11 +40,6 @@
         "test_api",
         "vector_math"
       ]
-    },
-    {
-      "name": "cupertino_icons",
-      "version": "1.0.8",
-      "dependencies": []
     },
     {
       "name": "flutter",
@@ -159,6 +155,34 @@
       "dependencies": []
     },
     {
+      "name": "flame_tiled",
+      "version": "3.0.8",
+      "dependencies": [
+        "collection",
+        "flame",
+        "flutter",
+        "meta",
+        "tiled",
+        "xml"
+      ]
+    },
+    {
+      "name": "flame",
+      "version": "1.33.0",
+      "dependencies": [
+        "collection",
+        "flutter",
+        "meta",
+        "ordered_set",
+        "vector_math"
+      ]
+    },
+    {
+      "name": "ordered_set",
+      "version": "8.0.0",
+      "dependencies": []
+    },
+    {
       "name": "leak_tracker_testing",
       "version": "3.0.2",
       "dependencies": [
@@ -176,6 +200,16 @@
         "meta",
         "path",
         "vm_service"
+      ]
+    },
+    {
+      "name": "tiled",
+      "version": "0.11.1",
+      "dependencies": [
+        "archive",
+        "collection",
+        "meta",
+        "xml"
       ]
     },
     {
@@ -212,6 +246,38 @@
       ]
     },
     {
+      "name": "archive",
+      "version": "4.0.7",
+      "dependencies": [
+        "crypto",
+        "path",
+        "posix"
+      ]
+    },
+    {
+      "name": "posix",
+      "version": "6.0.3",
+      "dependencies": [
+        "ffi",
+        "meta",
+        "path"
+      ]
+    },
+    {
+      "name": "crypto",
+      "version": "3.0.6",
+      "dependencies": [
+        "typed_data"
+      ]
+    },
+    {
+      "name": "typed_data",
+      "version": "1.4.0",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
       "name": "source_span",
       "version": "1.10.1",
       "dependencies": [
@@ -219,6 +285,28 @@
         "path",
         "term_glyph"
       ]
+    },
+    {
+      "name": "xml",
+      "version": "6.6.1",
+      "dependencies": [
+        "collection",
+        "meta",
+        "petitparser"
+      ]
+    },
+    {
+      "name": "petitparser",
+      "version": "7.0.1",
+      "dependencies": [
+        "collection",
+        "meta"
+      ]
+    },
+    {
+      "name": "ffi",
+      "version": "2.1.4",
+      "dependencies": []
     },
     {
       "name": "vm_service",
