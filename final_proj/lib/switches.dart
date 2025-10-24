@@ -1,6 +1,7 @@
 
 
 import 'dart:async';
+import 'package:flutter/material.dart';
 
 import 'package:final_project/levels.dart';
 import 'package:flame/components.dart';
@@ -33,4 +34,6 @@ class Switches extends FlameGame {
 
 
   }
+  @override
+  Color backgroundColor() => const Color.fromARGB(255, 177, 89, 89);
 }

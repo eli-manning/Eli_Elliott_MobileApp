@@ -8,7 +8,7 @@ class Levels extends World {
 
   @override
   FutureOr<void> onLoad() async {
-    level = await TiledComponent.load('assets/tiles/Level-01.tmx', Vector2.all(16));
+    level = await TiledComponent.load('tiles/Level-01.tmx', Vector2.all(16));
 
     add(level);
 
