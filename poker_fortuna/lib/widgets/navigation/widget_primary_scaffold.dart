@@ -160,24 +160,24 @@ class _WidgetPrimaryScaffoldState extends ConsumerState<WidgetPrimaryScaffold> {
       ),
       drawer: WidgetAppDrawer(),
       body: _getScreenToDisplay(currentTabIndex),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: currentTabIndex,
-        onTap: (index) {
-          ref.read(providerPrimaryBottomNavTabIndex.notifier).state = index;
-        },
-        items: [
-          BottomNavigationBarItem(
-            label: "Home",
-            activeIcon: Icon(FontAwesomeIcons.house),
-            icon: Icon(FontAwesomeIcons.house),
-          ),
-          BottomNavigationBarItem(
-            label: "Alternate",
-            activeIcon: Icon(FontAwesomeIcons.building),
-            icon: Icon(FontAwesomeIcons.building),
-          ),
-        ],
-      ),
+      // bottomNavigationBar: BottomNavigationBar(
+      //   currentIndex: currentTabIndex,
+      //   onTap: (index) {
+      //     ref.read(providerPrimaryBottomNavTabIndex.notifier).state = index;
+      //   },
+      //   items: [
+      //     BottomNavigationBarItem(
+      //       label: "Home",
+      //       activeIcon: Icon(FontAwesomeIcons.house),
+      //       icon: Icon(FontAwesomeIcons.house),
+      //     ),
+      //     BottomNavigationBarItem(
+      //       label: "Alternate",
+      //       activeIcon: Icon(FontAwesomeIcons.building),
+      //       icon: Icon(FontAwesomeIcons.building),
+      //     ),
+      //   ],
+      // ),
     );
   }
 }

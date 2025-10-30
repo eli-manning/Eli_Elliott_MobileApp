@@ -10,6 +10,7 @@
 // Imports
 //////////////////////////////////////////////////////////////////////////
 // Flutter external package imports
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
@@ -111,7 +112,12 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
   // Attempts to either login to existing account or signup for
   // new account.
   ////////////////////////////////////////////////////////////////
-  void _submitAuthForm(String email, String password, bool isLogin, BuildContext ctx) async {
+  void _submitAuthForm(
+    String email,
+    String password,
+    bool isLogin,
+    BuildContext ctx,
+  ) async {
     try {
       // Update screen to indicate loading spinner
       setState(() {});
@@ -120,7 +126,10 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
       User? user = _auth.currentUser;
       if (isLogin) {
         // Attempt login
-        String errorMessage = (await _providerAuth.signinWithPassword(email, password)).trim();
+        String errorMessage = (await _providerAuth.signinWithPassword(
+          email,
+          password,
+        )).trim();
 
         // If there was an error, display it...otherwise load the profile
         if (errorMessage.isNotEmpty) {
@@ -134,7 +143,10 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
       } else {
         // ...otherwise, attempt to create a new account
         // Attempt to create a new account
-        await _auth.createUserWithEmailAndPassword(email: email, password: password);
+        await _auth.createUserWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
 
         // Send verification e-mail and create initial user profile
         try {
@@ -142,11 +154,14 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
             await FirebaseAuth.instance.currentUser?.sendEmailVerification();
           }
           _providerUserProfile.email = user?.email ?? email;
-          _providerUserProfile.accountCreationStep = AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO;
+          _providerUserProfile.accountCreationStep =
+              AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO;
           await _providerUserProfile.writeUserProfileToDb();
           _providerAuth.isSigningIn = false;
         } catch (e) {
-          AppLogger.warning("Issue with sending email verification or writing to user profile.  email: $e");
+          AppLogger.warning(
+            "Issue with sending email verification or writing to user profile.  email: $e",
+          );
         }
 
         // ...and send verification email
@@ -155,7 +170,11 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
 
           // ...and display to user as "Snack bar" pop-up at bottom of screen
           if (mounted) {
-            Snackbar.show(SnackbarDisplayType.SB_INFO, 'Check ${user.email} for verification link.', context);
+            Snackbar.show(
+              SnackbarDisplayType.SB_INFO,
+              'Check ${user.email} for verification link.',
+              context,
+            );
           }
         }
       }
@@ -182,12 +201,22 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
 
     // If the form validates, save the data and then execute the callback function,
     // which attempts to either login to existing account or signup for new account.
-    final isValid = _formKey.currentState!.validate() && _passwordStrength >= .6;
+    final isValid =
+        _formKey.currentState!.validate() && _passwordStrength >= .6;
     if (isValid) {
       _formKey.currentState!.save();
-      _submitAuthForm(_emailController.text.trim(), _passwordController.text.trim(), _signInMode, context);
+      _submitAuthForm(
+        _emailController.text.trim(),
+        _passwordController.text.trim(),
+        _signInMode,
+        context,
+      );
     } else if (_passwordStrength < .6) {
-      Snackbar.show(SnackbarDisplayType.SB_ERROR, "Please improve your password strength.", context);
+      Snackbar.show(
+        SnackbarDisplayType.SB_ERROR,
+        "Please improve your password strength.",
+        context,
+      );
     }
   }
 
@@ -224,7 +253,8 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
       }
 
       /// Make sure the password contains a letter.
-      if (!(RegExp(r"(?=.*[a-z])").hasMatch(value) || RegExp(r"(?=.*[A-Z])").hasMatch(value))) {
+      if (!(RegExp(r"(?=.*[a-z])").hasMatch(value) ||
+          RegExp(r"(?=.*[A-Z])").hasMatch(value))) {
         if (invalidPassword) {
           passwordResponse += ", letter";
         } else {
@@ -272,7 +302,10 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
           passwordResponse =
               passwordResponse.substring(0, lastIndex) +
               endingPhrase +
-              passwordResponse.substring(lastIndex + 1, passwordResponse.length);
+              passwordResponse.substring(
+                lastIndex + 1,
+                passwordResponse.length,
+              );
         }
 
         return passwordResponse;
@@ -306,7 +339,11 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
   Widget animatedWidget({required Widget child, double? height}) {
     return SizedBox(
       width: MediaQuery.of(context).size.width,
-      child: Row(mainAxisSize: MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.center, children: [child]),
+      child: Row(
+        mainAxisSize: MainAxisSize.max,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [child],
+      ),
     );
   }
 
@@ -357,7 +394,9 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
     } on FirebaseAuthException catch (e) {
       AppLogger.error("Failed to send a reset password email: $e");
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Enter a valid email")));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Enter a valid email")));
       }
 
       // if (mounted) context.pop();
@@ -374,7 +413,9 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
         child: AutofillGroup(
           child: SingleChildScrollView(
             child: Container(
-              constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height),
+              constraints: BoxConstraints(
+                minHeight: MediaQuery.of(context).size.height,
+              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -384,8 +425,47 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
                   Padding(
                     padding: const EdgeInsets.all(0),
                     child: Center(
-                      child: Image.asset("images/logo.png", width: MediaQuery.of(context).size.width * 0.8),
+                      child: Image.asset(
+                        "images/logo.png",
+                        width: MediaQuery.of(context).size.width * 0.8,
+                      ),
                     ),
+                  ),
+                  CupertinoSlidingSegmentedControl(
+                    children: {
+                      true: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Text(
+                          "Sign In",
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: _signInMode ? Colors.white : Colors.black,
+                          ),
+                        ),
+                      ),
+                      false: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Text(
+                          "Create Account",
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: !_signInMode ? Colors.white : Colors.black,
+                          ),
+                        ),
+                      ),
+                    },
+                    onValueChanged: (bool? value) {
+                      setState(() {
+                        _signInMode = value ?? true;
+                      });
+                    },
+                    groupValue: _signInMode,
                   ),
                   // Text(
                   //   "CSC 322 Starer Project",
@@ -404,7 +484,9 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
                       autocorrect: false,
                       textCapitalization: TextCapitalization.none,
                       validator: (value) {
-                        if (value!.isEmpty || !value.contains('@') || !value.contains('.')) {
+                        if (value!.isEmpty ||
+                            !value.contains('@') ||
+                            !value.contains('.')) {
                           return 'Please enter a valid email address.';
                         }
                         return null;
@@ -435,9 +517,15 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
                         return null;
                       },
                       onChanged: (context) {
-                        _passwordStrength = getPasswordStrength(_passwordController.text);
-                        _strengthText = getPasswordStrengthText(_passwordStrength);
-                        _strengthColor = getPasswordStrengthColor(_passwordStrength);
+                        _passwordStrength = getPasswordStrength(
+                          _passwordController.text,
+                        );
+                        _strengthText = getPasswordStrengthText(
+                          _passwordStrength,
+                        );
+                        _strengthColor = getPasswordStrengthColor(
+                          _passwordStrength,
+                        );
                         setState(() {});
                       },
                       decoration: InputDecoration(
@@ -447,8 +535,12 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
                           highlightColor: Colors.transparent,
                           icon: Icon(
                             // Based on passwordVisible state choose the icon
-                            _passwordVisible ? Icons.visibility : Icons.visibility_off,
-                            color: Theme.of(context).inputDecorationTheme.iconColor,
+                            _passwordVisible
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                            color: Theme.of(
+                              context,
+                            ).inputDecorationTheme.iconColor,
                           ),
                           onPressed: () {
                             // Update the state i.e. toogle the state of passwordVisible variable
@@ -472,7 +564,10 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
                         onPressed: () {
                           showPopup();
                         },
-                        child: Align(alignment: Alignment.centerRight, child: const Text("Forgot Password?")),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: const Text("Forgot Password?"),
+                        ),
                       ),
                     ),
                   ///////////////////////////////////////////////////////////////////////
@@ -515,8 +610,12 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
                             highlightColor: Colors.transparent,
                             icon: Icon(
                               // Based on passwordVisible state choose the icon
-                              _passwordVisible ? Icons.visibility : Icons.visibility_off,
-                              color: Theme.of(context).inputDecorationTheme.iconColor,
+                              _passwordVisible
+                                  ? Icons.visibility
+                                  : Icons.visibility_off,
+                              color: Theme.of(
+                                context,
+                              ).inputDecorationTheme.iconColor,
                             ),
                             onPressed: () {
                               // Update the state i.e. toogle the state of passwordVisible variable
@@ -541,20 +640,23 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
                             onPressed: () {
                               _trySubmit();
                             },
-                            child: const Text("Sign In", style: TextStyle(fontSize: 23)),
+                            child: const Text(
+                              "Sign In",
+                              style: TextStyle(fontSize: 23),
+                            ),
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 0),
-                          child: TextButton(
-                            onPressed: () {
-                              setState(() {
-                                _signInMode = false;
-                              });
-                            },
-                            child: const Text("Create an account"),
-                          ),
-                        ),
+                        // Padding(
+                        //   padding: const EdgeInsets.symmetric(vertical: 0),
+                        //   child: TextButton(
+                        //     onPressed: () {
+                        //       setState(() {
+                        //         _signInMode = false;
+                        //       });
+                        //     },
+                        //     child: const Text("Create an account"),
+                        //   ),
+                        // ),
                       ],
                     ),
                   ///////////////////////////////////////////////////////////////////////
@@ -569,14 +671,14 @@ class _ScreenAuthState extends ConsumerState<ScreenAuth> {
                           },
                           child: const Text("Create Account"),
                         ),
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              _signInMode = true;
-                            });
-                          },
-                          child: const Text("Use existing account"),
-                        ),
+                        // TextButton(
+                        //   onPressed: () {
+                        //     setState(() {
+                        //       _signInMode = true;
+                        //     });
+                        //   },
+                        //   child: const Text("Use existing account"),
+                        // ),
                       ],
                     ),
                 ],
