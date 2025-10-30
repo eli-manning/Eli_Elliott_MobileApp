@@ -1,0 +1,63 @@
+import 'package:csc322_starter_app/models/card.dart';
+
+final startingCards = [
+  // Hearts
+  PokerCard.new(suit: 'Hearts', rank: 'Ace'),
+  PokerCard.new(suit: 'Hearts', rank: '2'),
+  PokerCard.new(suit: 'Hearts', rank: '3'),
+  PokerCard.new(suit: 'Hearts', rank: '4'),
+  PokerCard.new(suit: 'Hearts', rank: '5'),
+  PokerCard.new(suit: 'Hearts', rank: '6'),
+  PokerCard.new(suit: 'Hearts', rank: '7'),
+  PokerCard.new(suit: 'Hearts', rank: '8'),
+  PokerCard.new(suit: 'Hearts', rank: '9'),
+  PokerCard.new(suit: 'Hearts', rank: '10'),
+  PokerCard.new(suit: 'Hearts', rank: 'Jack'),
+  PokerCard.new(suit: 'Hearts', rank: 'Queen'),
+  PokerCard.new(suit: 'Hearts', rank: 'King'),
+
+  // Diamonds
+  PokerCard.new(suit: 'Diamonds', rank: 'Ace'),
+  PokerCard.new(suit: 'Diamonds', rank: '2'),
+  PokerCard.new(suit: 'Diamonds', rank: '3'),
+  PokerCard.new(suit: 'Diamonds', rank: '4'),
+  PokerCard.new(suit: 'Diamonds', rank: '5'),
+  PokerCard.new(suit: 'Diamonds', rank: '6'),
+  PokerCard.new(suit: 'Diamonds', rank: '7'),
+  PokerCard.new(suit: 'Diamonds', rank: '8'),
+  PokerCard.new(suit: 'Diamonds', rank: '9'),
+  PokerCard.new(suit: 'Diamonds', rank: '10'),
+  PokerCard.new(suit: 'Diamonds', rank: 'Jack'),
+  PokerCard.new(suit: 'Diamonds', rank: 'Queen'),
+  PokerCard.new(suit: 'Diamonds', rank: 'King'),
+
+  // Clubs
+  PokerCard.new(suit: 'Clubs', rank: 'Ace'),
+  PokerCard.new(suit: 'Clubs', rank: '2'),
+  PokerCard.new(suit: 'Clubs', rank: '3'),
+  PokerCard.new(suit: 'Clubs', rank: '4'),
+  PokerCard.new(suit: 'Clubs', rank: '5'),
+  PokerCard.new(suit: 'Clubs', rank: '6'),
+  PokerCard.new(suit: 'Clubs', rank: '7'),
+  PokerCard.new(suit: 'Clubs', rank: '8'),
+  PokerCard.new(suit: 'Clubs', rank: '9'),
+  PokerCard.new(suit: 'Clubs', rank: '10'),
+  PokerCard.new(suit: 'Clubs', rank: 'Jack'),
+  PokerCard.new(suit: 'Clubs', rank: 'Queen'),
+  PokerCard.new(suit: 'Clubs', rank: 'King'),
+
+  // Spades
+  PokerCard.new(suit: 'Spades', rank: 'Ace'),
+  PokerCard.new(suit: 'Spades', rank: '2'),
+  PokerCard.new(suit: 'Spades', rank: '3'),
+  PokerCard.new(suit: 'Spades', rank: '4'),
+  PokerCard.new(suit: 'Spades', rank: '5'),
+  PokerCard.new(suit: 'Spades', rank: '6'),
+  PokerCard.new(suit: 'Spades', rank: '7'),
+  PokerCard.new(suit: 'Spades', rank: '8'),
+  PokerCard.new(suit: 'Spades', rank: '9'),
+  PokerCard.new(suit: 'Spades', rank: '10'),
+  PokerCard.new(suit: 'Spades', rank: 'Jack'),
+  PokerCard.new(suit: 'Spades', rank: 'Queen'),
+  PokerCard.new(suit: 'Spades', rank: 'King'),
+];
