@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shopping_list_app/data/categories.dart';
 import 'package:shopping_list_app/models/grocery_item.dart';
+import 'package:shopping_list_app/widgets/edit_item.dart';
 import 'package:shopping_list_app/widgets/new_item.dart';
 
 import 'package:http/http.dart' as http;
@@ -73,6 +74,32 @@ class _GroceryListState extends State<GroceryList> {
     }
   }
 
+void _editItem(GroceryItem item, int index) async {
+    final updated = await Navigator.of(context).push<GroceryItem>(
+      MaterialPageRoute(builder: (_) => EditItem(item: item)),
+    );
+
+    if (updated == null) return;
+
+    setState(() {
+      _groceryItems[index] = updated;
+    });
+
+    final url = Uri.https(
+      'csc322a-fa25-man-default-rtdb.firebaseio.com',
+      'shopping-list/${item.id}.json',
+    );
+
+    await http.put(
+      url,
+      body: json.encode({
+        'name': updated.name,
+        'quantity': updated.quantity,
+        'category': updated.category.title,
+      }),
+    );
+  }
+
   void _addItem() async {
     final newItem = await Navigator.of(
       context,
@@ -126,7 +153,18 @@ class _GroceryListState extends State<GroceryList> {
               height: 24,
               color: _groceryItems[index].category.color,
             ),
-            trailing: Text(_groceryItems[index].quantity.toString()),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_groceryItems[index].quantity.toString()),
+                IconButton(
+                  icon: const Icon(Icons.more_vert),
+                  onPressed: () {
+                    _editItem(_groceryItems[index], index);
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       );

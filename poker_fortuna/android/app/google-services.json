@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "846875175991",
+    "project_id": "poker-fortuna",
+    "storage_bucket": "poker-fortuna.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:846875175991:android:2559b8e8d118f1c7fc63b2",
+        "android_client_info": {
+          "package_name": "com.example.poker_fortuna"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDv41J6gy5D30ad697Ct02c1HMMbDaTNiw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
