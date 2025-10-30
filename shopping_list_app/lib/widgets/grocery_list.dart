@@ -9,9 +9,10 @@ import 'package:shopping_list_app/widgets/new_item.dart';
 import 'package:http/http.dart' as http;
 
 class GroceryList extends StatefulWidget {
-  const GroceryList({super.key, required this.userId});
+  const GroceryList({super.key, required this.userId, required this.onLogout});
 
   final String userId;
+  final VoidCallback onLogout;
 
   @override
   State<GroceryList> createState() => _GroceryListState();
@@ -177,7 +178,14 @@ class _GroceryListState extends State<GroceryList> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Grocery List (${widget.userId})'),
-        actions: [IconButton(onPressed: _addItem, icon: const Icon(Icons.add))],
+        actions: [
+          IconButton(
+            tooltip: 'Log out',
+            onPressed: widget.onLogout,
+            icon: const Icon(Icons.logout),
+          ),
+          IconButton(onPressed: _addItem, icon: const Icon(Icons.add)),
+        ],
       ),
       body: content,
     );
