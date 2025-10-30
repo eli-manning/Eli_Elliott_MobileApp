@@ -8,7 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:shopping_list_app/models/grocery_item.dart';
 
 class NewItem extends StatefulWidget {
-  const NewItem({super.key});
+  const NewItem({super.key, required this.userId});
+
+  final String userId;
 
   @override
   State<StatefulWidget> createState() {
@@ -31,7 +33,7 @@ class _NewItemState extends State<NewItem> {
       });
       final url = Uri.https(
         'csc322a-fa25-man-default-rtdb.firebaseio.com',
-        'shopping-list.json',
+        'shopping-list/${widget.userId}.json',
       );
       final response = await http.post(
         url,
@@ -42,10 +44,10 @@ class _NewItemState extends State<NewItem> {
           'category': _selectedCategory.title,
         }),
       );
-      
+
       final Map<String, dynamic> resData = json.decode(response.body);
 
-      if (!context.mounted) {
+      if (!mounted) {
         return;
       }
 
@@ -113,7 +115,7 @@ class _NewItemState extends State<NewItem> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<Category>(
-                      value: _selectedCategory,
+                      initialValue: _selectedCategory,
                       items: [
                         for (final category in categories.entries)
                           DropdownMenuItem(
@@ -132,8 +134,11 @@ class _NewItemState extends State<NewItem> {
                           ),
                       ],
                       onChanged: (value) {
+                        if (value == null) {
+                          return;
+                        }
                         setState(() {
-                          _selectedCategory = value!;
+                          _selectedCategory = value;
                         });
                       },
                     ),

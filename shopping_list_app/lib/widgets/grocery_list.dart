@@ -9,7 +9,9 @@ import 'package:shopping_list_app/widgets/new_item.dart';
 import 'package:http/http.dart' as http;
 
 class GroceryList extends StatefulWidget {
-  const GroceryList({super.key});
+  const GroceryList({super.key, required this.userId});
+
+  final String userId;
 
   @override
   State<GroceryList> createState() => _GroceryListState();
@@ -29,7 +31,7 @@ class _GroceryListState extends State<GroceryList> {
   void _loadItems() async {
     final url = Uri.https(
       'csc322a-fa25-man-default-rtdb.firebaseio.com',
-      'shopping-list.json',
+      'shopping-list/${widget.userId}.json',
     );
 
     try {
@@ -74,7 +76,7 @@ class _GroceryListState extends State<GroceryList> {
     }
   }
 
-void _editItem(GroceryItem item, int index) async {
+  void _editItem(GroceryItem item, int index) async {
     final updated = await Navigator.of(context).push<GroceryItem>(
       MaterialPageRoute(builder: (_) => EditItem(item: item)),
     );
@@ -87,7 +89,7 @@ void _editItem(GroceryItem item, int index) async {
 
     final url = Uri.https(
       'csc322a-fa25-man-default-rtdb.firebaseio.com',
-      'shopping-list/${item.id}.json',
+      'shopping-list/${widget.userId}/${item.id}.json',
     );
 
     await http.put(
@@ -101,9 +103,9 @@ void _editItem(GroceryItem item, int index) async {
   }
 
   void _addItem() async {
-    final newItem = await Navigator.of(
-      context,
-    ).push<GroceryItem>(MaterialPageRoute(builder: (context) => NewItem()));
+    final newItem = await Navigator.of(context).push<GroceryItem>(
+      MaterialPageRoute(builder: (context) => NewItem(userId: widget.userId)),
+    );
     if (newItem == null) {
       return;
     }
@@ -120,7 +122,7 @@ void _editItem(GroceryItem item, int index) async {
 
     final url = Uri.https(
       'csc322a-fa25-man-default-rtdb.firebaseio.com',
-      'shopping-list/${item.id}.json',
+      'shopping-list/${widget.userId}/${item.id}.json',
     );
 
     final response = await http.delete(url);
@@ -174,7 +176,7 @@ void _editItem(GroceryItem item, int index) async {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Grocery List'),
+        title: Text('Grocery List (${widget.userId})'),
         actions: [IconButton(onPressed: _addItem, icon: const Icon(Icons.add))],
       ),
       body: content,
