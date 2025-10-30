@@ -8,6 +8,10 @@ class AvailableCards extends StateNotifier<List<PokerCard>> {
   void removeCard(PokerCard card) {
     state = state.where((c) => c != card).toList();
   }
+
+  void resetDeck() {
+    state = List<PokerCard>.from(startingCards);
+  }
 }
 
 final cardsProvider = StateNotifierProvider<AvailableCards, List<PokerCard>>(
