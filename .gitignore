@@ -1,0 +1,68 @@
+# Flutter & Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+.generated/
+pubspec.lock
+
+# Build outputs
+build/
+**/build/
+**/ios/Flutter/App.framework
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/Flutter.xcframework
+**/ios/.symlinks/
+**/ios/Pods/
+**/ios/Runner.xcworkspace/
+**/ios/Runner.xcodeproj/project.xcworkspace/
+**/ios/Runner.xcodeproj/xcuserdata/
+**/ios/Runner.xcworkspace/xcuserdata/
+**/android/.gradle/
+**/android/captures/
+**/android/local.properties
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+
+# Firebase
+google-services.json
+GoogleService-Info.plist
+firebase.json
+
+# IntelliJ / Android Studio / VSCode
+.idea/
+.vscode/
+*.iml
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Environment / Secrets
+.env
+*.env
+*.key
+*.keystore
+*.jks
+*.p12
+*.pem
+*.cer
+*.mobileprovision
+
+# Tests / Coverage
+coverage/
+test_output/
+
+# Web build
+web/.dart_tool/
+web/build/
+web/.firebase/
+web/.flutter-plugins-dependencies
+
+# Other generated folders
+metadata/
+analysis_options.yaml
