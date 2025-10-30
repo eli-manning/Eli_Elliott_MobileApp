@@ -47,6 +47,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   bool _isInit = true;
   PokerCard? _lastDrawn;
   final _random = Random();
+  bool _hasDealt = false;
+  int _revealedTableCards = 0;
 
   ////////////////////////////////////////////////////////////////
   // Runs the following code once upon initialization
@@ -95,27 +97,31 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       _lastDrawn = drawnCard;
     });
   }
+
   void _nextStage() {
-    final table = ref.read(tableCardProvider);
-    switch (table.length) {
-      case 0:
-        // Deal the flop (3 cards)
-        _dealCards('table', 3);
-        break;
-      case 3:
-        // Deal the turn (1 card)
-        _dealCards('table', 1);
-        break;
-      case 4:
-        // Deal the river (1 card)
-        _dealCards('table', 1);
-        break;
-      default:
-        Snackbar.show(
-          SnackbarDisplayType.SB_INFO,
-          'All community cards have been dealt.',
-          context,
-        );
+    if (!_hasDealt) {
+      _playGame();
+      return;
+    }
+
+    if (_revealedTableCards == 0) {
+      setState(() {
+        _revealedTableCards = 3;
+      });
+    } else if (_revealedTableCards == 3) {
+      setState(() {
+        _revealedTableCards = 4;
+      });
+    } else if (_revealedTableCards == 4) {
+      setState(() {
+        _revealedTableCards = 5;
+      });
+    } else {
+      Snackbar.show(
+        SnackbarDisplayType.SB_INFO,
+        'All community cards are already revealed.',
+        context,
+      );
     }
   }
 
@@ -126,6 +132,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
     setState(() {
       _lastDrawn = null;
+      _hasDealt = false;
+      _revealedTableCards = 0;
     });
   }
 
@@ -141,12 +149,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   void _playGame() {
-    if (ref.read(cardsProvider).length < 7) {
+    if (!_hasDealt || _revealedTableCards >= 5) {
       _resetGame();
+      _dealCards('player', 2);
+      _dealCards('table', 5);
+      setState(() {
+        _hasDealt = true;
+        _revealedTableCards = 0;
+        _lastDrawn = null;
+      });
+    } else {
+      _nextStage();
     }
-    _clear();
-    _dealCards('player', 2); // Deal 2 cards to player
-    // _dealCards('table', 5); // Deal 5 cards to table
   }
 
   //////////////////////////////////////////////////////////////////////////
@@ -170,10 +184,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       appBar: AppBar(
         title: Text('Poker Fortuna - Game'),
         actions: [
-          IconButton(
-            onPressed: _nextStage,
-            icon: Icon(FontAwesomeIcons.arrowRight),
-          ),
           IconButton(
             onPressed: _resetGame,
             icon: Icon(FontAwesomeIcons.rotate),
@@ -216,6 +226,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                             card: card,
                             width: WidgetPokerCard.emphasizedWidth,
                             height: WidgetPokerCard.emphasizedHeight,
+                            faceDown: index >= _revealedTableCards,
                           ),
                         );
                       },

@@ -8,12 +8,14 @@ class WidgetPokerCard extends StatelessWidget {
     this.emphasize = false,
     this.width,
     this.height,
+    this.faceDown = false,
   });
 
   final PokerCard card;
   final bool emphasize;
   final double? width;
   final double? height;
+  final bool faceDown;
 
   static const double regularWidth = 60.0;
   static const double regularHeight = 88.0;
@@ -45,6 +47,40 @@ class WidgetPokerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cardWidth = width ?? (emphasize ? emphasizedWidth : regularWidth);
+    final cardHeight = height ?? (emphasize ? emphasizedHeight : regularHeight);
+
+    if (faceDown) {
+      return SizedBox(
+        width: cardWidth,
+        height: cardHeight,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF3F51B5), Color(0xFF673AB7)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 10,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Icon(
+              Icons.star,
+              color: Colors.white.withOpacity(0.8),
+              size: emphasize ? 32 : 26,
+            ),
+          ),
+        ),
+      );
+    }
+
     final suitKey = card.suit.toLowerCase();
     final displayRank = _formatRank(card.rank);
     final symbol = _suitSymbols[suitKey] ?? '❔';
@@ -66,9 +102,6 @@ class WidgetPokerCard extends StatelessWidget {
                 ? Theme.of(context).textTheme.headlineMedium
                 : Theme.of(context).textTheme.titleLarge)
             ?.copyWith(color: color);
-
-    final cardWidth = width ?? (emphasize ? emphasizedWidth : regularWidth);
-    final cardHeight = height ?? (emphasize ? emphasizedHeight : regularHeight);
 
     return SizedBox(
       width: cardWidth,
