@@ -215,8 +215,8 @@ class _WidgetAnnotatedLoading extends ConsumerState<WidgetAnnotatedLoading> {
           child: Lottie.asset(
             MediaQuery.of(context).platformBrightness == Brightness.light
                 // ? 'animations/loading_light_mode.json'
-                ? 'animations/loading_dots.json'
-                : 'animations/loading_dots.json',
+                ? 'animations/loading_dark_mode.json'
+                : 'animations/loading_dark_mode.json',
             animate: true,
             height: widget.height,
           ),

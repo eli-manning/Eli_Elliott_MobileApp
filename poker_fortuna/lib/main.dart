@@ -110,7 +110,7 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       routerConfig: _router,
-      title: 'CSC 322 Starter Project',
+      title: 'Poker Fortuna',
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: ThemeMode.light,
