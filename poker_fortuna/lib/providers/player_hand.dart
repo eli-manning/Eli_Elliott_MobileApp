@@ -11,6 +11,7 @@ class PlayerHand extends StateNotifier<List<PokerCard>> {
   void reset() {
     state = [];
   }
+  
 }
 
 final playerHandProvider = StateNotifierProvider<PlayerHand, List<PokerCard>>(
