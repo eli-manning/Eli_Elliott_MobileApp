@@ -17,33 +17,36 @@ import 'package:csc322_starter_app/theme/colors.dart';
 // LIGHT-MODE THEME
 //////////////////////////////////////////////////////////////////////////
 final ThemeData lightTheme = ThemeData(
-  colorScheme: ColorScheme(
-    // primary: Color(0xFF7FBDDC),
-    primary: Color(0xFF022A3A),
-    onPrimary: Color(0xFFFFFFFF),
-    // onPrimary: Color(0xFF022A3A),
-    secondary: Color(0xFF022A3A),
-    onSecondary: Color(0xFFFFFFFF),
+  colorScheme: const ColorScheme(
+    primary: CustomColors.statusInfo,
+    onPrimary: Colors.black,
+    secondary: CustomColors.statusInfo,
+    onSecondary: Colors.black,
     surface: CustomColors.offWhite,
-    error: Color(0xFFCC0000),
-    onError: Color(0xFFFFFFFF),
-    onSurface: Color(0xFF022A3A),
-    brightness: Brightness.light,
+    error: CustomColors.statusError,
+    onError: Colors.white,
+    onSurface: Colors.white,
+    brightness: Brightness.dark,
   ),
   useMaterial3: true,
-  brightness: Brightness.light,
+  brightness: Brightness.dark,
   scaffoldBackgroundColor: CustomColors.primaryBackgroundLightMode,
   cardColor: CustomColors.offWhite,
 
   // Input decoration theme - Used for TextFormFields
   inputDecorationTheme: milLightInputDecorationTheme,
   textButtonTheme: milLightTextButtonTheme,
-  textTheme: Typography.blackRedmond,
-  bottomNavigationBarTheme: milLightBottomNavigationBarTheme,
-  appBarTheme: AppBarTheme(
-    backgroundColor: CustomColors.cloudGrey,
+  textTheme: Typography.whiteRedmond.apply(
+    bodyColor: Colors.white,
+    displayColor: Colors.white,
   ),
-  iconTheme: IconThemeData(color: CustomColors.statusInfo),
+  bottomNavigationBarTheme: milLightBottomNavigationBarTheme,
+  appBarTheme: const AppBarTheme(
+    backgroundColor: CustomColors.primaryNavBarLightMode,
+    foregroundColor: Colors.white,
+    iconTheme: IconThemeData(color: CustomColors.statusInfo),
+  ),
+  iconTheme: const IconThemeData(color: CustomColors.statusInfo),
   floatingActionButtonTheme: milFloatingActionButtonTheme,
 );
 
@@ -51,41 +54,51 @@ final ThemeData lightTheme = ThemeData(
 // DARK-MODE THEME
 //////////////////////////////////////////////////////////////////////////
 final ThemeData darkTheme = ThemeData(
-  // Basic theme settings
   colorScheme: ColorScheme.fromSeed(
-    seedColor: Colors.blueGrey,
+    seedColor: CustomColors.statusInfo,
     brightness: Brightness.dark,
   ),
   useMaterial3: true,
   brightness: Brightness.dark,
   scaffoldBackgroundColor: CustomColors.primaryBackgroundDarkMode,
 
-  // Widget stylings
   inputDecorationTheme: milLightInputDecorationTheme.copyWith(
-    fillColor: Colors.grey[800],
+    fillColor: CustomColors.primaryNavBarDarkMode,
     border: const UnderlineInputBorder(
-      borderSide: BorderSide(color: Colors.white),
+      borderSide: BorderSide(color: CustomColors.statusInfoDarkMode),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(8.0)),
     ),
     enabledBorder: const UnderlineInputBorder(
-      borderSide: BorderSide(color: Colors.white),
+      borderSide: BorderSide(color: CustomColors.statusInfoDarkMode),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(8.0)),
     ),
     focusedBorder: const UnderlineInputBorder(
-      borderSide: BorderSide(color: Colors.white),
+      borderSide: BorderSide(color: CustomColors.statusInfoDarkMode),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(8.0)),
     ),
-    floatingLabelStyle: TextStyle(color: Colors.white),
-    labelStyle: TextStyle(color: Colors.white),
+    floatingLabelStyle: const TextStyle(color: CustomColors.statusInfoDarkMode),
+    labelStyle: const TextStyle(color: Colors.white),
     iconColor: CustomColors.statusInfoDarkMode,
   ),
   elevatedButtonTheme: milLightElevatedButtonTheme,
   textButtonTheme: milDarkTextButtonTheme,
-  textTheme: Typography.whiteRedmond,
-  appBarTheme: AppBarTheme(backgroundColor: CustomColors.primaryNavBarDarkMode),
+  textTheme: Typography.whiteRedmond.apply(
+    bodyColor: Colors.white,
+    displayColor: Colors.white,
+  ),
+  appBarTheme: const AppBarTheme(
+    backgroundColor: CustomColors.primaryNavBarDarkMode,
+    foregroundColor: Colors.white,
+    iconTheme: IconThemeData(color: CustomColors.statusInfoDarkMode),
+  ),
   bottomNavigationBarTheme: milLightBottomNavigationBarTheme.copyWith(
     backgroundColor: CustomColors.primaryNavBarDarkMode,
     selectedItemColor: CustomColors.statusInfoDarkMode,
+    unselectedItemColor: Colors.white60,
   ),
   floatingActionButtonTheme: milFloatingActionButtonTheme.copyWith(
     backgroundColor: CustomColors.statusInfoDarkMode,
+    foregroundColor: Colors.black,
   ),
 );
 
@@ -116,9 +129,9 @@ final ThemeData darkTheme = ThemeData(
 //////////////////////////////////////////////////////////////////////////
 // FLOATING ACTION BUTTON THEME
 //////////////////////////////////////////////////////////////////////////
-FloatingActionButtonThemeData milFloatingActionButtonTheme = FloatingActionButtonThemeData(
+FloatingActionButtonThemeData milFloatingActionButtonTheme = const FloatingActionButtonThemeData(
   backgroundColor: CustomColors.statusInfo,
-  foregroundColor: Colors.white,
+  foregroundColor: Colors.black,
 );
 
 //////////////////////////////////////////////////////////////////////////
@@ -126,29 +139,28 @@ FloatingActionButtonThemeData milFloatingActionButtonTheme = FloatingActionButto
 //////////////////////////////////////////////////////////////////////////
 InputDecorationTheme milLightInputDecorationTheme = InputDecorationTheme(
   filled: true,
-  fillColor: Colors.grey[200],
+  fillColor: CustomColors.primaryNavBarLightMode,
   border: const UnderlineInputBorder(
     borderSide: BorderSide(
-      color: Colors.black,
+      color: CustomColors.statusInfo,
     ),
     borderRadius: BorderRadius.vertical(top: Radius.circular(8.0)),
   ),
   enabledBorder: const UnderlineInputBorder(
     borderSide: BorderSide(
-      color: Colors.black,
+      color: CustomColors.statusInfo,
     ),
     borderRadius: BorderRadius.vertical(top: Radius.circular(8.0)),
   ),
   focusedBorder: const UnderlineInputBorder(
     borderSide: BorderSide(
-      color: Colors.black,
+      color: CustomColors.statusInfo,
     ),
     borderRadius: BorderRadius.vertical(top: Radius.circular(8.0)),
   ),
-  floatingLabelStyle: const TextStyle(color: Colors.black),
+  floatingLabelStyle: const TextStyle(color: CustomColors.statusInfo),
   constraints: const BoxConstraints(minHeight: 70),
-  labelStyle: const TextStyle(color: Colors.black),
-  // iconColor: CustomColors.statusInfo,
+  labelStyle: const TextStyle(color: Colors.white),
   iconColor: CustomColors.statusInfo,
 );
 
@@ -162,7 +174,7 @@ ElevatedButtonThemeData milLightElevatedButtonTheme = ElevatedButtonThemeData(
       const TextStyle(fontSize: 20.0, fontWeight: FontWeight.bold),
     ),
     backgroundColor: MaterialStateProperty.all<Color>(CustomColors.statusInfo),
-    foregroundColor: MaterialStateProperty.all<Color>(Colors.white),
+    foregroundColor: MaterialStateProperty.all<Color>(Colors.black),
     shape: MaterialStateProperty.all<RoundedRectangleBorder>(
       RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20.0),
@@ -196,6 +208,9 @@ TextButtonThemeData milDarkTextButtonTheme = TextButtonThemeData(
 //////////////////////////////////////////////////////////////////////////
 // BOTTOM NAVIGATION BAR THEME (LIGHT MODE)
 //////////////////////////////////////////////////////////////////////////
-BottomNavigationBarThemeData milLightBottomNavigationBarTheme = BottomNavigationBarThemeData(
-  backgroundColor: CustomColors.cloudGrey,
+BottomNavigationBarThemeData milLightBottomNavigationBarTheme = const BottomNavigationBarThemeData(
+  backgroundColor: CustomColors.primaryNavBarLightMode,
+  selectedItemColor: CustomColors.statusInfo,
+  unselectedItemColor: Colors.white54,
+  showUnselectedLabels: true,
 );
