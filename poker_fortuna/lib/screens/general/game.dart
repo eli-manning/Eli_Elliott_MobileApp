@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------
-// Filename: screen_home.dart
-// Original Author: Dan Grissom
-// Creation Date: 10/31/2024
+// Filename: game.dart
+// Original Author: Eli Manning
+// Creation Date: 10/29/2025
 // Copyright: (c) 2024 CSC322
 // Description: This file contains the screen for a dummy home screen
 //               history screen.
@@ -11,7 +11,6 @@
 //////////////////////////////////////////////////////////////////////////
 
 // Flutter imports
-import 'dart:async';
 import 'dart:math';
 
 // Flutter external package imports
@@ -22,18 +21,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 
 // App relative file imports
+import '../../db_helpers/db_games.dart';
+import '../../db_helpers/firestore_keys.dart';
+import '../../main.dart';
 import '../../providers/available_cards.dart';
 import '../../providers/player_hand.dart';
+import '../../providers/provider_user_profile.dart';
 import '../../util/message_display/snackbar.dart';
 import '../../widgets/cards/widget_poker_card.dart';
 
 //////////////////////////////////////////////////////////////////////////
+// ENUMS
+//////////////////////////////////////////////////////////////////////////
+enum GameStage { pregame, preflop, flop, turn, river }
+
+//////////////////////////////////////////////////////////////////////////
 // StateFUL widget which manages state. Simply initializes the state object.
 //////////////////////////////////////////////////////////////////////////
-enum GameStage { preflop, theTurn, theRiver }
-
 class GameScreen extends ConsumerStatefulWidget {
   static const routeName = '/game';
+
+  const GameScreen({super.key, this.initialGameId});
+
+  final String? initialGameId;
 
   @override
   ConsumerState<GameScreen> createState() => _GameScreenState();
@@ -48,6 +58,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   final _random = Random();
   bool _hasDealt = false;
   int _revealedTableCards = 0;
+  String? _activeGameId;
+  String? _currentRoundId;
+  GameStage _gameStage = GameStage.pregame;
+  int _nextRoundNumber = 1;
+  bool _isSavingRound = false;
+  String? _lastSavedRoundId;
 
   ////////////////////////////////////////////////////////////////
   // Runs the following code once upon initialization
@@ -70,7 +86,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   ////////////////////////////////////////////////////////////////
   // Initializes state variables and resources
   ////////////////////////////////////////////////////////////////
-  Future<void> _init() async {}
+  Future<void> _init() async {
+    if (widget.initialGameId != null && widget.initialGameId!.isNotEmpty) {
+      _activeGameId = widget.initialGameId;
+    }
+    
+  }
 
   void _drawRandomCard(String recipient) {
     final deck = ref.read(cardsProvider);
@@ -95,33 +116,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   }
 
-  void _nextStage() {
-    if (!_hasDealt) {
-      _playGame();
-      return;
-    }
-
-    if (_revealedTableCards == 0) {
-      setState(() {
-        _revealedTableCards = 3;
-      });
-    } else if (_revealedTableCards == 3) {
-      setState(() {
-        _revealedTableCards = 4;
-      });
-    } else if (_revealedTableCards == 4) {
-      setState(() {
-        _revealedTableCards = 5;
-      });
-    } else {
-      Snackbar.show(
-        SnackbarDisplayType.SB_INFO,
-        'All community cards are already revealed.',
-        context,
-      );
-    }
-  }
-
   void _resetGame() {
     ref.read(cardsProvider.notifier).resetDeck();
     ref.read(playerHandProvider.notifier).reset();
@@ -130,6 +124,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     setState(() {
       _hasDealt = false;
       _revealedTableCards = 0;
+      _gameStage = GameStage.pregame;
     });
   }
 
@@ -144,11 +139,25 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     }
   }
 
-  void _playGame() {
-    final deckCount = ref.read(cardsProvider).length;
-    final needNewHand = !_hasDealt || _revealedTableCards >= 5;
+  Future<void> _handlePlayPressed() async {
+    if (_isSavingRound) {
+      return;
+    }
 
-    if (needNewHand) {
+    final userProfile = ref.read(providerUserProfile);
+    if (userProfile.uid.isEmpty) {
+      Snackbar.show(
+        SnackbarDisplayType.SB_ERROR,
+        'Please sign in before saving rounds.',
+        context,
+      );
+      return;
+    }
+
+    final deckCount = ref.read(cardsProvider).length;
+    bool createNewRound = false;
+
+    if (!_hasDealt || _gameStage == GameStage.river) {
       if (deckCount < 7) {
         Snackbar.show(
           SnackbarDisplayType.SB_INFO,
@@ -156,6 +165,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           context,
         );
         _resetGame();
+        return;
       }
 
       _clear();
@@ -165,10 +175,146 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       setState(() {
         _hasDealt = true;
         _revealedTableCards = 0;
+        _gameStage = GameStage.preflop;
       });
+      createNewRound = true;
+    } else if (_gameStage == GameStage.preflop) {
+      setState(() {
+        _revealedTableCards = 3;
+        _gameStage = GameStage.flop;
+      });
+    } else if (_gameStage == GameStage.flop) {
+      setState(() {
+        _revealedTableCards = 4;
+        _gameStage = GameStage.turn;
+      });
+    } else if (_gameStage == GameStage.turn) {
+      setState(() {
+        _revealedTableCards = 5;
+        _gameStage = GameStage.river;
+      });
+    } else {
       return;
     }
-    _nextStage();
+
+    await _persistRound(createNewRound: createNewRound, profile: userProfile);
+  }
+
+  Future<void> _persistRound({
+    required bool createNewRound,
+    required ProviderUserProfile profile,
+  }) async {
+    final playerCards = List<PokerCard>.from(ref.read(playerHandProvider));
+    final tableCards = List<PokerCard>.from(ref.read(tableCardProvider));
+
+    if (playerCards.isEmpty && tableCards.isEmpty) {
+      return;
+    }
+
+    setState(() {
+      _isSavingRound = true;
+    });
+
+    try {
+      var gameId = _activeGameId;
+      if (gameId == null) {
+        gameId = await DbGames.createGame(createdBy: profile.uid);
+        _activeGameId = gameId;
+      }
+
+      final playersPayload = [
+        {
+          FS_KEY_PLAYER_USER_ID: profile.uid,
+          FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
+          FS_KEY_PLAYER_CARDS: playerCards.map((card) => card.toJson()).toList(),
+        },
+      ];
+
+      final tablePayload = tableCards.asMap().entries.map((entry) {
+        final card = entry.value;
+        return {
+          ...card.toJson(),
+          FS_KEY_CARD_REVEALED: entry.key < _revealedTableCards,
+        };
+      }).toList();
+
+      final stageString = _stageToString(_gameStage);
+
+      if (createNewRound || _currentRoundId == null) {
+        final roundId = await DbGames.addRound(
+          gameId: gameId,
+          roundNumber: _nextRoundNumber,
+          stage: stageString,
+          players: playersPayload,
+          tableCards: tablePayload,
+        );
+
+        setState(() {
+          _currentRoundId = roundId;
+          _lastSavedRoundId = roundId;
+          _nextRoundNumber++;
+        });
+
+        Snackbar.show(
+          SnackbarDisplayType.SB_SUCCESS,
+          'Started round ${_nextRoundNumber - 1} for game $gameId.',
+          context,
+        );
+      } else {
+        await DbGames.updateRound(
+          gameId: gameId,
+          roundId: _currentRoundId!,
+          stage: stageString,
+          players: playersPayload,
+          tableCards: tablePayload,
+        );
+
+        Snackbar.show(
+          SnackbarDisplayType.SB_INFO,
+          'Updated round ${_nextRoundNumber - 1} to stage ${_stageToDisplay(_gameStage)}.',
+          context,
+        );
+
+        setState(() {
+          _lastSavedRoundId = _currentRoundId;
+        });
+      }
+    } catch (e) {
+      Snackbar.show(
+        SnackbarDisplayType.SB_ERROR,
+        'Could not save round: $e',
+        context,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSavingRound = false;
+        });
+      }
+    }
+  }
+
+  String _stageToString(GameStage stage) {
+    switch (stage) {
+      case GameStage.pregame:
+        return 'pregame';
+      case GameStage.preflop:
+        return 'preflop';
+      case GameStage.flop:
+        return 'flop';
+      case GameStage.turn:
+        return 'turn';
+      case GameStage.river:
+        return 'river';
+    }
+  }
+
+  String _stageToDisplay(GameStage stage) {
+    final stageString = _stageToString(stage);
+    if (stageString.isEmpty) {
+      return '';
+    }
+    return stageString[0].toUpperCase() + stageString.substring(1);
   }
 
 
@@ -180,18 +326,23 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final deck = ref.watch(cardsProvider);
     final hand = ref.watch(playerHandProvider);
     final table = ref.watch(tableCardProvider);
-    GameStage gamestate = GameStage.preflop;
 
     // Return the scaffold
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         shape: ShapeBorder.lerp(CircleBorder(), StadiumBorder(), 0.5),
-        onPressed: _playGame,
+        onPressed: _isSavingRound ? null : () => _handlePlayPressed(),
         splashColor: Theme.of(context).primaryColor,
-        child: Icon(FontAwesomeIcons.play),
+        child: _isSavingRound
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              )
+            : Icon(FontAwesomeIcons.play),
       ),
       appBar: AppBar(
-        title: Text('Poker Fortuna - Game'),
+        title: Text('${_stageToDisplay(_gameStage)}'),
         actions: [
           IconButton(
             onPressed: _resetGame,
@@ -208,6 +359,29 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               'Deck has ${deck.length} cards remaining',
               style: Theme.of(context).textTheme.titleMedium,
             ),
+            const SizedBox(height: 6),
+            Text(
+              'Current stage: ${_stageToDisplay(_gameStage)}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            if (_activeGameId != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Active game: $_activeGameId',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              Text(
+                'Next round #: $_nextRoundNumber',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+            if (_lastSavedRoundId != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Last saved round id: $_lastSavedRoundId',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 12),
             Text(
               'Table cards (${table.length}):',

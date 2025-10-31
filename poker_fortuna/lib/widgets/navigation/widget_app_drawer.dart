@@ -60,7 +60,7 @@ class WidgetAppDrawer extends StatelessWidget {
                 automaticallyImplyLeading: false,
               ),
               // Divider(),
-              ListTile(leading: Icon(Icons.home), title: Text('Home'), onTap: () => Navigator.of(context).pop()),
+              ListTile(leading: Icon(Icons.home), title: Text('Active Games'), onTap: () => Navigator.of(context).pop()),
               Divider(),
               ListTile(
                 leading: Icon(Icons.settings),
