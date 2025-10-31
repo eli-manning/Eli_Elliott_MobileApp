@@ -10,7 +10,20 @@
 // FIRESTORE TOP-LEVEL COLLECTION NAMES
 ///////////////////////////////////////////////////////////////////////////
 const String FS_COL_IC_USER_PROFILES = 'user_profiles';
+const String FS_COL_GAMES = 'games';
+const String FS_SUBCOL_ROUNDS = 'rounds';
 
 ///////////////////////////////////////////////////////////////////////////
 // FIRESTORE MID-LEVEL COLLECTION/DOCUMENT NAMES/KEYS
 ///////////////////////////////////////////////////////////////////////////
+const String FS_KEY_CREATED_AT = 'created_at';
+const String FS_KEY_CREATED_BY = 'created_by';
+const String FS_KEY_STATUS = 'status';
+const String FS_KEY_ROUND_NUMBER = 'round_number';
+const String FS_KEY_TABLE_CARDS = 'table_cards';
+const String FS_KEY_PLAYERS = 'players';
+const String FS_KEY_PLAYER_USER_ID = 'user_id';
+const String FS_KEY_PLAYER_DISPLAY_NAME = 'display_name';
+const String FS_KEY_PLAYER_CARDS = 'cards';
+const String FS_KEY_CARD_REVEALED = 'revealed';
+const String FS_KEY_ROUND_STAGE = 'stage';

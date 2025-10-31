@@ -20,7 +20,7 @@ import 'package:flutter/material.dart';
 
 // App relative file imports
 import '../../screens/general/screen_alternate.dart';
-import '../../screens/general/screen_home.dart';
+import '../../screens/general/active_games.dart';
 import 'widget_primary_app_bar.dart';
 import 'widget_app_drawer.dart';
 import '../../main.dart';
@@ -113,11 +113,11 @@ class _WidgetPrimaryScaffoldState extends ConsumerState<WidgetPrimaryScaffold> {
   ////////////////////////////////////////////////////////////////
   Widget _getScreenToDisplay(int currentTabIndex) {
     if (currentTabIndex == BottomNavSelection.HOME_SCREEN.index)
-      return GameScreen();
+      return ActiveGamesScreen();
     else if (currentTabIndex == BottomNavSelection.ALTERNATE_SCREEN.index)
       return ScreenAlternate();
     else
-      return ScreenHome();
+      return ActiveGamesScreen();
   }
 
   ////////////////////////////////////////////////////////////////
@@ -126,7 +126,7 @@ class _WidgetPrimaryScaffoldState extends ConsumerState<WidgetPrimaryScaffold> {
   ////////////////////////////////////////////////////////////////
   Widget _getAppBarTitle(int currentTabIndex) {
     if (currentTabIndex == BottomNavSelection.HOME_SCREEN.index)
-      return Text("Home");
+      return Text("Active Games");
     else
       return Text("Alternate");
   }

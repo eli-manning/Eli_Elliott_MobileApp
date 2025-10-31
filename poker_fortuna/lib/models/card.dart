@@ -4,6 +4,17 @@ class PokerCard {
 
   PokerCard({required this.suit, required this.rank});
 
+  Map<String, dynamic> toJson() {
+    return {'suit': suit, 'rank': rank};
+  }
+
+  factory PokerCard.fromJson(Map<String, dynamic> json) {
+    return PokerCard(
+      suit: json['suit'] as String,
+      rank: json['rank'] as String,
+    );
+  }
+
   @override
   String toString() {
     return '$rank of $suit';
