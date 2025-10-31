@@ -45,7 +45,6 @@ class GameScreen extends ConsumerStatefulWidget {
 class _GameScreenState extends ConsumerState<GameScreen> {
   // The "instance variables" managed in this state
   bool _isInit = true;
-  PokerCard? _lastDrawn;
   final _random = Random();
   bool _hasDealt = false;
   int _revealedTableCards = 0;
@@ -93,9 +92,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     } else if (recipient == 'player') {
       ref.read(playerHandProvider.notifier).addCard(drawnCard);
     }
-    setState(() {
-      _lastDrawn = drawnCard;
-    });
+
   }
 
   void _nextStage() {
@@ -131,7 +128,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     ref.read(tableCardProvider.notifier).reset();
 
     setState(() {
-      _lastDrawn = null;
       _hasDealt = false;
       _revealedTableCards = 0;
     });
@@ -149,19 +145,32 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   void _playGame() {
-    if (!_hasDealt || _revealedTableCards >= 5) {
-      _resetGame();
+    final deckCount = ref.read(cardsProvider).length;
+    final needNewHand = !_hasDealt || _revealedTableCards >= 5;
+
+    if (needNewHand) {
+      if (deckCount < 7) {
+        Snackbar.show(
+          SnackbarDisplayType.SB_INFO,
+          'Reshuffling: not enough cards to deal a new hand.',
+          context,
+        );
+        _resetGame();
+      }
+
+      _clear();
       _dealCards('player', 2);
       _dealCards('table', 5);
+
       setState(() {
         _hasDealt = true;
         _revealedTableCards = 0;
-        _lastDrawn = null;
       });
-    } else {
-      _nextStage();
+      return;
     }
+    _nextStage();
   }
+
 
   //////////////////////////////////////////////////////////////////////////
   // Primary Flutter method overridden which describes the layout and bindings for this widget.
