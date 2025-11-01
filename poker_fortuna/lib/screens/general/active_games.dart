@@ -10,6 +10,8 @@
 
 // Flutter external package imports
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:csc322_starter_app/db_helpers/db_games.dart';
+import 'package:csc322_starter_app/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,15 +38,17 @@ class ActiveGamesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
+        onPressed: () async{
+          final userProfile = ref.read(providerUserProfile);
+          var gameId = await DbGames.createGame(createdBy: userProfile.uid);
+          var _activeGameId = gameId;
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => const GameScreen(initialGameId: 'new',),
+              builder: (_) => GameScreen(initialGameId: _activeGameId),
             ),
           );
         },
         child: const Icon(Icons.add),
-        tooltip: 'Start New Game',
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),

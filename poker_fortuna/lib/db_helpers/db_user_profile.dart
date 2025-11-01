@@ -51,8 +51,8 @@ class DBUserProfile {
   // Returns true if data was fetched and set in provider; false otherwise
   ////////////////////////////////////////////////////////////////////////////////////////////
   static Future<bool> fetchUserProfileAndSyncProvider(ProviderUserProfile providerUserProfile) async {
-    // Initialize success variable
-    bool success = false;
+    // Initialize a completer so callers can await the first snapshot result
+    final completer = Completer<bool>();
 
     // Get Firebase instance
     var db = FirebaseFirestore.instance;
@@ -69,27 +69,48 @@ class DBUserProfile {
 
       // Try to get the user's data from firestore and setup for future updates
       try {
-        _profileUpdateStream = db.collection(FS_COL_IC_USER_PROFILES).doc(uid).snapshots().listen((docRef) async {
-          if (docRef.exists) {
-            Map<String, dynamic>? data = docRef.data()!;
+        _profileUpdateStream = db.collection(FS_COL_IC_USER_PROFILES).doc(uid).snapshots().listen(
+          (docRef) async {
+            if (docRef.exists) {
+              Map<String, dynamic>? data = docRef.data()!;
 
-            data["email"] = user.email;
-            UserProfile userProfile = UserProfile.defFromJsonDbObject(data, user.uid);
-            userProfile.uid = uid;
+              data["email"] = user.email;
+              UserProfile userProfile = UserProfile.defFromJsonDbObject(data, user.uid);
+              userProfile.uid = uid;
 
-            // Use the provider to update the profile with new data
-            await providerUserProfile.updateUserProfile(userProfile);
-            success = true;
-          }
-        });
+              // Use the provider to update the profile with new data
+              await providerUserProfile.updateUserProfile(userProfile);
+              if (!completer.isCompleted) {
+                completer.complete(true);
+              }
+            } else if (!completer.isCompleted) {
+              AppLogger.warning("User profile document missing for uid: $uid");
+              completer.complete(false);
+            }
+          },
+          onError: (error, stackTrace) async {
+            AppLogger.error("Encountered problem loading user profile from firestore: $error");
+            await providerUserProfile.wipeAndCancelDbStream();
+            if (!completer.isCompleted) {
+              completer.complete(false);
+            }
+          },
+        );
       } catch (e) {
         AppLogger.error("Encountered problem loading user profile from firestore: $e");
         providerUserProfile.wipeAndCancelDbStream();
+        if (!completer.isCompleted) {
+          completer.complete(false);
+        }
+      }
+    } else {
+      if (!completer.isCompleted) {
+        completer.complete(false);
       }
     }
 
     // Return status
-    return success;
+    return completer.future;
   }
 
   ////////////////////////////////////////////////////////////////////////////////////////////

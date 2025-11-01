@@ -48,6 +48,16 @@ class DbGames {
     });
     return docRef.id;
   }
+  /// Adds all players to game
+  static Future<void> addPlayersToGame({
+    required String gameId,
+    required List<Map<String, dynamic>> players,
+  }) async {
+    final gameRef = _games.doc(gameId);
+    await gameRef.update({
+      FS_KEY_PLAYERS: players,
+    });
+  }
 
   static Future<void> updateRound({
     required String gameId,
