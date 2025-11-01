@@ -12,6 +12,7 @@
 const String FS_COL_IC_USER_PROFILES = 'user_profiles';
 const String FS_COL_GAMES = 'games';
 const String FS_SUBCOL_ROUNDS = 'rounds';
+const String FS_SUBCOL_PARTICIPANTS = 'participants';
 
 ///////////////////////////////////////////////////////////////////////////
 // FIRESTORE MID-LEVEL COLLECTION/DOCUMENT NAMES/KEYS

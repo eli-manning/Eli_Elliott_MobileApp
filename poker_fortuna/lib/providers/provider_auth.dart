@@ -485,8 +485,21 @@ class ProviderAuth extends ChangeNotifier {
   // authentication
   ///////////////////////////////////////////////////////////////////
   loadAuthedUserDetailsUponSignin() async {
-    // // Load provider data from DB if needed
-    await _providerUserProfile.fetchUserProfileIfNeeded();
+    // Load provider data from DB if needed and ensure it exists
+    final profileLoaded = await _providerUserProfile.fetchUserProfileIfNeeded();
+    if (!profileLoaded) {
+      if (!_isSigningOut) {
+        AppLogger.warning("Unable to load user profile; signing out.");
+        Snackbar.show(
+          SnackbarDisplayType.SB_ERROR,
+          "We couldn't load your profile. Please sign in again.",
+          _context,
+        );
+        await clearAuthedUserDetailsAndSignout();
+      }
+      return;
+    }
+
     await _providerUserProfile.fetchUserProfileImageIfNeeded();
   }
 
