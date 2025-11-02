@@ -1,0 +1,203 @@
+:root {
+  color-scheme: light;
+  font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.6;
+  --bg: #f4efe6;
+  --card: #ffffff;
+  --ink: #2c2520;
+  --accent: #8a6b3d;
+  --accent-2: #3e6a7d;
+  --accent-3: #7a8c2a;
+  --accent-4: #b3564a;
+  --accent-5: #d29535;
+  --accent-6: #5c4f8f;
+  --border: #d8c9b6;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 3rem clamp(1.5rem, 4vw, 4rem);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+header h1 {
+  margin-bottom: 0.5rem;
+  font-size: clamp(2rem, 3vw, 2.8rem);
+  color: var(--accent);
+}
+
+.subtitle {
+  margin: 0;
+  color: rgba(44, 37, 32, 0.7);
+}
+
+main > section {
+  margin-bottom: 3rem;
+  padding: 1.75rem;
+  background: var(--card);
+  border-radius: var(--radius);
+  border: 1px solid rgba(138, 107, 61, 0.1);
+  box-shadow: 0 12px 32px rgba(44, 37, 32, 0.08);
+}
+
+h2 {
+  margin-top: 0;
+  font-size: clamp(1.6rem, 2.5vw, 2rem);
+  color: var(--accent-2);
+}
+
+.outcomes ol {
+  padding-left: 1.5rem;
+}
+
+.outcome-badge {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  margin-right: 0.5rem;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(44, 37, 32, 0.15);
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.outcome-badge.active {
+  transform: scale(1.25);
+  box-shadow: 0 0 0 3px rgba(211, 149, 53, 0.35);
+}
+
+.outcome-1 {
+  background: var(--accent);
+}
+
+.outcome-2 {
+  background: var(--accent-2);
+}
+
+.outcome-3 {
+  background: var(--accent-3);
+}
+
+.outcome-4 {
+  background: var(--accent-4);
+}
+
+.outcome-5 {
+  background: var(--accent-5);
+}
+
+.outcome-6 {
+  background: var(--accent-6);
+}
+
+.features .instructions {
+  margin-top: -0.75rem;
+  color: rgba(44, 37, 32, 0.65);
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  border: 1px solid var(--border);
+  padding: 0.9rem;
+  vertical-align: top;
+}
+
+th {
+  background: rgba(138, 107, 61, 0.08);
+  text-align: left;
+  font-weight: 600;
+}
+
+tbody tr:nth-child(even) {
+  background: rgba(138, 107, 61, 0.04);
+}
+
+tbody tr.feature-highlight {
+  outline: 3px solid rgba(138, 107, 61, 0.45);
+  background: rgba(210, 149, 53, 0.12);
+}
+
+td ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+td ul li {
+  margin-bottom: 0.3rem;
+}
+
+td pre {
+  margin: 0.6rem 0 0.8rem;
+  background: rgba(62, 106, 125, 0.08);
+  padding: 0.75rem;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+td code {
+  font-family: "Fira Code", "Source Code Pro", monospace;
+  font-size: 0.85rem;
+}
+
+td p {
+  margin: 0;
+}
+
+td p.note {
+  margin-top: 0.55rem;
+  padding: 0.65rem 0.75rem;
+  border-left: 3px solid var(--accent-2);
+  background: rgba(62, 106, 125, 0.08);
+  border-radius: 6px;
+}
+
+.testing-note,
+.submission-note {
+  margin-top: 1rem;
+  font-style: italic;
+  color: rgba(44, 37, 32, 0.75);
+}
+
+code {
+  background: rgba(44, 37, 32, 0.08);
+  padding: 0.2rem 0.35rem;
+  border-radius: 4px;
+}
+
+@media (max-width: 960px) {
+  body {
+    padding: 2.25rem 1.35rem;
+  }
+
+  table {
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    padding: 0.75rem;
+  }
+}

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ephesians Journey Midterm Blueprint</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Ephesians Journey Experience — Eli Manning (Student #A1234567)</h1>
+      <p class="subtitle">
+        Midterm requirements mapped directly to the existing Flutter codebase inside
+        <code>lib/</code> for the Ephesians Journey adventure.
+      </p>
+    </header>
+
+    <main>
+      <section aria-labelledby="context-heading">
+        <h2 id="context-heading">Intended Context</h2>
+        <p>
+          This site plan mirrors the shipped Flutter build and fits the
+          <strong>Landing Page</strong> and <strong>Case Study</strong> contexts. It highlights how
+          the cross-platform experience guides discipleship training, showcases measurable progress,
+          and invites leaders to adopt the Ephesians Journey toolkit.
+        </p>
+      </section>
+
+      <section aria-labelledby="overview-heading">
+        <h2 id="overview-heading">Overview</h2>
+        <p>
+          The Flutter app already tells a parchment-inspired story: players unlock chapters on a
+          hand-painted map, study curated lessons, hear ambient music, and collect virtue tokens
+          while quizzes reinforce learning. This document converts those implemented mechanics into a
+          web presentation plan that could market, document, and extend the existing journey.
+        </p>
+      </section>
+
+      <section aria-labelledby="outcomes-heading" class="outcomes">
+        <h2 id="outcomes-heading">Key Outcomes (Palette References)</h2>
+        <ol>
+          <li>
+            <span class="outcome-badge outcome-1" data-outcome="1"></span>
+            Ignite exploration of the Ephesians narrative through interactive chapter hubs.
+          </li>
+          <li>
+            <span class="outcome-badge outcome-2" data-outcome="2"></span>
+            Support deep study with scripture excerpts, commentary, and guided action steps.
+          </li>
+          <li>
+            <span class="outcome-badge outcome-3" data-outcome="3"></span>
+            Reinforce retention with assessments, explanations, and score tracking.
+          </li>
+          <li>
+            <span class="outcome-badge outcome-4" data-outcome="4"></span>
+            Celebrate milestones with collectible tokens, confetti, and meaningful feedback.
+          </li>
+          <li>
+            <span class="outcome-badge outcome-5" data-outcome="5"></span>
+            Deliver immersive audio-visual storytelling that matches the parchment theme.
+          </li>
+          <li>
+            <span class="outcome-badge outcome-6" data-outcome="6"></span>
+            Preserve player progress and preferences across sessions and devices.
+          </li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="features-heading" class="features">
+        <h2 id="features-heading">Feature Matrix (15 Items)</h2>
+        <p class="instructions">
+          Click an outcome badge to highlight the rows it influences. Each feature references the
+          live Flutter implementation inside <code>lib/</code>, external patterns previously applied,
+          and a concrete example snippet.
+        </p>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col">Overview</th>
+                <th scope="col">Outcomes</th>
+                <th scope="col">Concept References</th>
+                <th scope="col">Example &amp; Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="feature-row" data-outcomes="1 4 5">
+                <th scope="row">Parchment Map Hub</th>
+                <td>
+                  The <code>MapHubScreen</code> paints an ancient map, animates unlockable markers,
+                  and bridges every chapter experience with celebratory confetti.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-1" data-outcome="1"></span>
+                  <span class="outcome-badge outcome-4" data-outcome="4"></span>
+                  <span class="outcome-badge outcome-5" data-outcome="5"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/screens/map/map_hub_screen.dart">map_hub_screen.dart</a></li>
+                    <li><a href="../lib/screens/map/widgets/ancient_map_painter.dart">ancient_map_painter.dart</a></li>
+                    <li><a href="https://pub.dev/packages/confetti">Confetti package</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/widgets/LayoutBuilder-class.html">LayoutBuilder</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>&lt;Stack children=&gt;[
+  CustomPaint(painter: AncientMapPainter(...)),
+  Positioned(... LevelMarker ...),
+]&lt;/Stack&gt;</code></pre>
+                  <p class="note">
+                    This hub mirrors a web landing hero, delivering first impressions and primary
+                    navigation in a single visual sweep.
+                  </p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="1 2 5">
+                <th scope="row">Scroll Scene Narrative</th>
+                <td>
+                  Chapter-specific <code>ScrollScene</code> pages blend scripture excerpts, rewards,
+                  and animated calls-to-action for study and quizzes.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-1" data-outcome="1"></span>
+                  <span class="outcome-badge outcome-2" data-outcome="2"></span>
+                  <span class="outcome-badge outcome-5" data-outcome="5"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/screens/map/scroll_scene.dart">scroll_scene.dart</a></li>
+                    <li><a href="../lib/utils/chapter_palette.dart">chapter_palette.dart</a></li>
+                    <li><a href="https://pub.dev/packages/flutter_animate">flutter_animate</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/widgets/PageRouteBuilder-class.html">PageRouteBuilder</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>Container(
+  decoration: BoxDecoration(color: Colors.white, ...),
+  child: Text(intro.excerpt),
+)</code></pre>
+                  <p>&mdash;</p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="2 3">
+                <th scope="row">Study Library Grid</th>
+                <td>
+                  The <code>StudyScreen</code> renders a sliver grid of chapter cards, each launching
+                  detailed commentary assembled from <code>chapter_data.dart</code>.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-2" data-outcome="2"></span>
+                  <span class="outcome-badge outcome-3" data-outcome="3"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/screens/study/study_screen.dart">study_screen.dart</a></li>
+                    <li><a href="../lib/screens/study/chapter_study_screen.dart">chapter_study_screen.dart</a></li>
+                    <li><a href="../lib/data/chapter_data.dart">chapter_data.dart</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/widgets/SliverGrid-class.html">SliverGrid</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>Navigator.push(
+  context,
+  MaterialPageRoute(builder: (_) =&gt; ChapterStudyScreen(level: level)),
+);</code></pre>
+                  <p>&mdash;</p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="3 4 5">
+                <th scope="row">Adaptive Quiz Engine</th>
+                <td>
+                  <code>QuizScene</code> handles questions, feedback colors, confetti, and unlock
+                  rewards while <code>QuizCompleteDialog</code> summarizes scores.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-3" data-outcome="3"></span>
+                  <span class="outcome-badge outcome-4" data-outcome="4"></span>
+                  <span class="outcome-badge outcome-5" data-outcome="5"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/screens/quiz/quiz_screen.dart">quiz_screen.dart</a></li>
+                    <li><a href="../lib/screens/quiz/widgets/quiz_complete_dialog.dart">quiz_complete_dialog.dart</a></li>
+                    <li><a href="../lib/data/quiz_questions.dart">quiz_questions.dart</a></li>
+                    <li><a href="../lib/services/sfx.dart">sfx.dart</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>if (isCorrect) {
+  _confettiController.play();
+  Sfx.playUnlock();
+}</code></pre>
+                  <p class="note">
+                    Quizzes make the digital journey sticky—mirroring web-based assessments that keep
+                    learners accountable after consuming content.
+                  </p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="4">
+                <th scope="row">Virtue Token Inventory</th>
+                <td>
+                  The <code>InventoryScreen</code> visualizes earned tokens with gradients, score
+                  totals, and encouragement for still-locked rewards.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-4" data-outcome="4"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/screens/inventory/inventory_screen.dart">inventory_screen.dart</a></li>
+                    <li><a href="../lib/providers/game_state.dart">game_state.dart</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/material/SliverGrid-class.html">SliverGrid Layout</a></li>
+                    <li><a href="../lib/utils/color_utils.dart">color_utils.dart</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>if (tokens.isEmpty) {
+  return Card(child: Text('No tokens yet!'));
+}</code></pre>
+                  <p>&mdash;</p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="3 4 6">
+                <th scope="row">Progress Insights Dashboard</th>
+                <td>
+                  Responsive stat cards in <code>ProgressScreen</code> surface completion,
+                  leaderboards, and reset controls backed by <code>SharedPreferences</code>.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-3" data-outcome="3"></span>
+                  <span class="outcome-badge outcome-4" data-outcome="4"></span>
+                  <span class="outcome-badge outcome-6" data-outcome="6"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/screens/progress/progress_screen.dart">progress_screen.dart</a></li>
+                    <li><a href="https://pub.dev/packages/shared_preferences">shared_preferences</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/material/AlertDialog-class.html">AlertDialog</a></li>
+                    <li><a href="../lib/utils/chapter_palette.dart">chapter_palette.dart</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>final completion = _gameState.getCompletionPercentage();</code></pre>
+                  <p>&mdash;</p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="4 6">
+                <th scope="row">Persistent GameState Service</th>
+                <td>
+                  The singleton <code>GameState</code> synchronizes unlocked levels, scores, and
+                  tokens with local storage, emitting updates across the widget tree.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-4" data-outcome="4"></span>
+                  <span class="outcome-badge outcome-6" data-outcome="6"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/providers/game_state.dart">game_state.dart</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/foundation/ChangeNotifier-class.html">ChangeNotifier</a></li>
+                    <li><a href="https://pub.dev/packages/shared_preferences">SharedPreferences plugin</a></li>
+                    <li><a href="../lib/screens/map/map_hub_screen.dart#L28">MapHub usage</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>tokens[token] = description;
+await save();
+notifyListeners();</code></pre>
+                  <p>&mdash;</p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="5 6">
+                <th scope="row">Settings Sheet &amp; Controller</th>
+                <td>
+                  A modal <code>SettingsSheet</code> exposes toggles for ambient music and sound
+                  effects driven by <code>SettingsController</code>.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-5" data-outcome="5"></span>
+                  <span class="outcome-badge outcome-6" data-outcome="6"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/widgets/settings_sheet.dart">settings_sheet.dart</a></li>
+                    <li><a href="../lib/providers/settings_controller.dart">settings_controller.dart</a></li>
+                    <li><a href="../lib/services/sfx.dart">sfx.dart</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/material/ShowModalBottomSheet-class.html">Bottom Sheet</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>SwitchListTile.adaptive(
+  title: const Text('Background Music'),
+  value: settings.musicEnabled,
+  onChanged: settings.toggleMusic,
+)</code></pre>
+                  <p class="note">
+                    Implemented in Flutter with an <code>AnimatedBuilder</code> that listens to the
+                    controller, similar to a React hook monitoring shared state.
+                  </p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="5 6">
+                <th scope="row">Audio &amp; SFX Stack</th>
+                <td>
+                  The <code>Sfx</code> service orchestrates ambient loops, page turns, stamps,
+                  correct answers, and unlock flourishes via <code>just_audio</code>.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-5" data-outcome="5"></span>
+                  <span class="outcome-badge outcome-6" data-outcome="6"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/services/sfx.dart">sfx.dart</a></li>
+                    <li><a href="https://pub.dev/packages/just_audio">just_audio</a></li>
+                    <li><a href="https://pub.dev/packages/audio_session">audio_session</a></li>
+                    <li><a href="../assets/audio/">assets/audio</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>await _ambient!.setAudioSource(
+  AudioSource.asset('assets/audio/ambient.mp3'),
+);</code></pre>
+                  <p class="note">
+                    The service demonstrates reusable sound pipelines a web build could expose via
+                    the Web Audio API for consistent atmosphere.
+                  </p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="2 3">
+                <th scope="row">Chapter Data Model</th>
+                <td>
+                  <code>chapter_data.dart</code> defines intros, study content, virtue tokens, and
+                  color hooks that flow into study, map, and scroll scenes.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-2" data-outcome="2"></span>
+                  <span class="outcome-badge outcome-3" data-outcome="3"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/data/chapter_data.dart">chapter_data.dart</a></li>
+                    <li><a href="../lib/utils/chapter_palette.dart">chapter_palette.dart</a></li>
+                    <li><a href="../lib/screens/study/chapter_study_screen.dart">chapter_study_screen.dart</a></li>
+                    <li><a href="../lib/screens/map/scroll_scene.dart#L76">scroll_scene excerpt</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>final ChapterIntro intro = chapterIntroForLevel(level);</code></pre>
+                  <p>&mdash;</p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="1 5">
+                <th scope="row">Cohesive Theming &amp; Palette</th>
+                <td>
+                  <code>JourneyApp</code> seeds a parchment color scheme while utility blend helpers
+                  produce faded tints for cards, gradients, and icons.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-1" data-outcome="1"></span>
+                  <span class="outcome-badge outcome-5" data-outcome="5"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/app/journey_app.dart">journey_app.dart</a></li>
+                    <li><a href="../lib/utils/color_utils.dart">color_utils.dart</a></li>
+                    <li><a href="../lib/utils/chapter_palette.dart">chapter_palette.dart</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/material/ColorScheme-class.html">ColorScheme</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>scaffoldBackgroundColor: const Color(0xFFF5F0E6),</code></pre>
+                  <p>&mdash;</p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="1 5">
+                <th scope="row">Animation Micro-interactions</th>
+                <td>
+                  <code>flutter_animate</code> powers marker pulses, scroll reveals, and fade/scale
+                  transitions that match the app’s parchment mood.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-1" data-outcome="1"></span>
+                  <span class="outcome-badge outcome-5" data-outcome="5"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/screens/map/map_hub_screen.dart#L38">Map pulse controller</a></li>
+                    <li><a href="../lib/screens/map/scroll_scene.dart#L120">Scroll scene buttons</a></li>
+                    <li><a href="https://pub.dev/packages/flutter_animate">flutter_animate docs</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/animation/AnimationController-class.html">AnimationController</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>_pulseController = AnimationController(
+  duration: 1500.ms,
+)..repeat(reverse: true);</code></pre>
+                  <p>&mdash;</p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="4 5">
+                <th scope="row">Confetti Celebrations</th>
+                <td>
+                  Confetti bursts reward both level unlocks and quiz victories, tied to session state
+                  so celebrations occur right when progress happens.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-4" data-outcome="4"></span>
+                  <span class="outcome-badge outcome-5" data-outcome="5"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/screens/map/map_hub_screen.dart#L61">Map confetti</a></li>
+                    <li><a href="../lib/screens/quiz/quiz_screen.dart#L100">Quiz confetti</a></li>
+                    <li><a href="https://pub.dev/packages/confetti">Package reference</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/widgets/AnimatedBuilder-class.html">AnimatedBuilder usage</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>ConfettiWidget(
+  confettiController: _confettiController,
+  blastDirection: -pi / 2,
+)</code></pre>
+                  <p>&mdash;</p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="1 6">
+                <th scope="row">Adaptive Shell Navigation</th>
+                <td>
+                  The <code>Shell</code> widget presents bottom navigation on mobile and a desktop
+                  toolbar on wide screens, keeping journeys cohesive.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-1" data-outcome="1"></span>
+                  <span class="outcome-badge outcome-6" data-outcome="6"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/app/shell.dart">shell.dart</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/material/NavigationBar-class.html">NavigationBar</a></li>
+                    <li><a href="../lib/screens/map/map_hub_screen.dart">Map screen</a></li>
+                    <li><a href="../lib/screens/progress/progress_screen.dart">Progress screen</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>final _pages = [
+  const MapHubScreen(),
+  const InventoryScreen(),
+  const StudyScreen(),
+  const ProgressScreen(),
+];</code></pre>
+                  <p>&mdash;</p>
+                </td>
+              </tr>
+              <tr class="feature-row" data-outcomes="2 3 6">
+                <th scope="row">Question Bank &amp; Explanations</th>
+                <td>
+                  Structured quizzes in <code>quiz_questions.dart</code> include explanations that
+                  reinforce learning and persist scores via <code>GameState.updateScore</code>.
+                </td>
+                <td>
+                  <span class="outcome-badge outcome-2" data-outcome="2"></span>
+                  <span class="outcome-badge outcome-3" data-outcome="3"></span>
+                  <span class="outcome-badge outcome-6" data-outcome="6"></span>
+                </td>
+                <td>
+                  <ul>
+                    <li><a href="../lib/data/quiz_questions.dart">quiz_questions.dart</a></li>
+                    <li><a href="../lib/screens/quiz/quiz_screen.dart#L60">Answer selection</a></li>
+                    <li><a href="../lib/providers/game_state.dart#L49">updateScore</a></li>
+                    <li><a href="https://api.flutter.dev/flutter/material/Card-class.html">Material Card</a></li>
+                  </ul>
+                </td>
+                <td>
+                  <pre><code>Text(question.explanation)</code></pre>
+                  <p class="note">
+                    The stored explanations give facilitators instant talking points—crucial for
+                    asynchronous or web-based cohort learning.
+                  </p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="appraisal-heading">
+        <h2 id="appraisal-heading">Appraisal &amp; Forward Look</h2>
+        <p>
+          The implemented Flutter modules already satisfy most landing-site storytelling goals.
+          Elevating the experience would involve syncing GameState to a cloud profile, exposing a web
+          read-only mode for leaders without the app, and enhancing accessibility (contrast checks,
+          focus outlines) before broad distribution. I recommend prioritizing these enhancements when
+          rolling the experience out to multi-campus ministries or stewardship teams that need shared
+          dashboards.
+        </p>
+        <p class="testing-note">
+          Target browsers for the accompanying web sample: Chrome, Firefox, and Safari (latest
+          stable builds).
+        </p>
+        <p class="submission-note">
+          Submission bundle: exported PDF/Word of this page plus contributor list (solo author:
+          Eli Manning).
+        </p>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>

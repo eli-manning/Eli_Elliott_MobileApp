@@ -49,9 +49,7 @@ class _QuizSceneState extends State<QuizScene> {
 
   @override
   void dispose() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _confettiController.dispose();
-    });
+    _confettiController.dispose();
     super.dispose();
   }
 
@@ -75,6 +73,8 @@ class _QuizSceneState extends State<QuizScene> {
     }
 
     await Future<void>.delayed(1.seconds);
+
+    if (!mounted) return;
 
     if (_currentQuestionIndex < _questions.length - 1) {
       setState(() {

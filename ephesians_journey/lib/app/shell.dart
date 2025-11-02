@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../providers/settings_controller.dart';
 import '../screens/inventory/inventory_screen.dart';
 import '../screens/map/map_hub_screen.dart';
 import '../screens/progress/progress_screen.dart';
 import '../screens/study/study_screen.dart';
 import '../services/sfx.dart';
 import '../utils/color_utils.dart';
+import '../widgets/settings_sheet.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -20,6 +22,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   int _index = 0;
   late final AnimationController _animationController;
+  late final SettingsController _settings;
 
   final _pages = const [
     MapHubScreen(),
@@ -31,9 +34,14 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _settings = SettingsController();
     _animationController = AnimationController(vsync: this, duration: 300.ms)
       ..value = 1.0;
-    Sfx.init().then((_) => Sfx.playAmbient());
+    Sfx.init().then((_) {
+      if (_settings.musicEnabled) {
+        Sfx.playAmbient();
+      }
+    });
   }
 
   @override
@@ -73,6 +81,13 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
           ],
         ),
         systemOverlayStyle: SystemUiOverlayStyle.light,
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings),
+            onPressed: _openSettings,
+          ),
+        ],
       ),
       body: FadeTransition(
         opacity: _animationController,
@@ -171,6 +186,21 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
         ),
       ),
     );
+  }
+
+  Future<void> _openSettings() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const SettingsSheet(),
+    );
+    if (!mounted) return;
+    if (_settings.musicEnabled) {
+      await Sfx.playAmbient();
+    } else {
+      await Sfx.stopAmbient();
+    }
   }
 }
 

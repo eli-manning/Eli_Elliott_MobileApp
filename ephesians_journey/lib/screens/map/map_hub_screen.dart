@@ -26,6 +26,8 @@ class _MapHubScreenState extends State<MapHubScreen>
   late final AnimationController _pulseController;
   late final ConfettiController _confettiController;
   late bool _isDesktop;
+  late int _lastUnlockedLevel;
+  bool _bootstrapped = false;
 
   @override
   void initState() {
@@ -39,6 +41,7 @@ class _MapHubScreenState extends State<MapHubScreen>
     )..repeat(reverse: true);
 
     _confettiController = ConfettiController(duration: 2.seconds);
+    _lastUnlockedLevel = _gameState.unlockedLevel;
   }
 
   @override
@@ -55,7 +58,24 @@ class _MapHubScreenState extends State<MapHubScreen>
     super.dispose();
   }
 
-  void _onStateChanged() => setState(() {});
+  void _onStateChanged() {
+    if (!_bootstrapped) {
+      _bootstrapped = true;
+      _lastUnlockedLevel = _gameState.unlockedLevel;
+      if (mounted) setState(() {});
+      return;
+    }
+
+    final unlocked = _gameState.unlockedLevel;
+    final leveledUp = unlocked > _lastUnlockedLevel;
+    _lastUnlockedLevel = unlocked;
+
+    if (leveledUp) {
+      _confettiController.play();
+    }
+
+    if (mounted) setState(() {});
+  }
 
   void _openLevel(int level) {
     Sfx.playPageTurn();
