@@ -8,9 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:shopping_list_app/models/grocery_item.dart';
 
 class NewItem extends StatefulWidget {
-  const NewItem({super.key, required this.userId});
+  const NewItem({super.key, required this.accountId});
 
-  final String userId;
+  final String accountId;
 
   @override
   State<StatefulWidget> createState() {
@@ -33,7 +33,7 @@ class _NewItemState extends State<NewItem> {
       });
       final url = Uri.https(
         'csc322a-fa25-man-default-rtdb.firebaseio.com',
-        'shopping-list/${widget.userId}.json',
+        'users/${widget.accountId}/items.json',
       );
       final response = await http.post(
         url,

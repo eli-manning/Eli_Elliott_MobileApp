@@ -37,30 +37,35 @@ class _UserGate extends StatefulWidget {
 }
 
 class _UserGateState extends State<_UserGate> {
-  String? _userId;
+  String? _accountId;
+  String? _displayName;
   String? _password;
 
   bool get isAuthenticated {
-    return _userId != null && _password != null;
+    return _accountId != null && _password != null;
   }
 
   @override
   Widget build(BuildContext context) {
     if (!isAuthenticated) {
       return LoginScreen(
-        onLogin: (user, password) {
+        onLogin: (accountId, username, password) {
           setState(() {
-            _userId = user.trim();
+            _accountId = accountId.trim();
+            _displayName = username.trim();
             _password = password;
           });
         },
       );
     }
     return GroceryList(
-      userId: _userId!,
+      accountId: _accountId!,
+      initialName: _displayName ?? '',
       onLogout: () {
         setState(() {
-          _userId = null;
+          _accountId = null;
+          _displayName = null;
+          _password = null;
         });
       },
     );

@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onLogin});
 
-  final void Function(String userId, String password) onLogin;
+  final void Function(String accountId, String username, String password)
+      onLogin;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -26,109 +28,144 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  static const _firebaseHost = 'csc322a-fa25-man-default-rtdb.firebaseio.com';
+
   Future<void> _submit() async {
     if (_isChecking) return;
 
     final username = _nameController.text.trim();
     final password = _passwordController.text;
 
-    if (username.isEmpty) {
-      setState(() {
-        _errorText = 'Please enter a username.';
-      });
-      return;
-    }
-    if (password.isEmpty) {
-      setState(() {
-        _errorText = 'Please enter a password.';
-      });
+    final validationError = _validateInputs(username, password);
+    if (validationError != null) {
+      _setError(validationError);
       return;
     }
 
-    setState(() {
-      _errorText = null;
-      _isChecking = true;
-    });
-
-    final url = Uri.https(
-      'csc322a-fa25-man-default-rtdb.firebaseio.com',
-      'users/$username.json',
-    );
+    _setError(null);
+    _setLoading(true);
 
     try {
-      final response = await http.get(url);
-
       if (_isSignUp) {
-        if (response.statusCode >= 400) {
-          setState(() {
-            _errorText = 'Could not create account. Please try again.';
-          });
-          return;
-        }
-        if (response.body != 'null') {
-          setState(() {
-            _errorText = 'Username already exists.';
-          });
-          return;
-        }
-
-        final createResponse = await http.put(
-          url,
-          headers: {'Content-Type': 'application/json'},
-          body: json.encode({'password': password}),
-        );
-
-        if (createResponse.statusCode >= 400) {
-          setState(() {
-            _errorText = 'Could not create account. Please try again.';
-          });
-          return;
-        }
-
-        widget.onLogin(username, password);
-        return;
+        await _handleSignUp(username, password);
+      } else {
+        await _handleLogin(username, password);
       }
-
-      if (response.statusCode >= 400 || response.body == 'null') {
-        setState(() {
-          _errorText = 'Invalid username or password.';
-        });
-        return;
-      }
-
-      final decoded = json.decode(response.body);
-      if (decoded is! Map<String, dynamic>) {
-        setState(() {
-          _errorText = 'Invalid username or password.';
-        });
-        return;
-      }
-
-      final storedPassword = decoded['password']?.toString();
-
-      if (storedPassword == null || storedPassword != password) {
-        setState(() {
-          _errorText = 'Invalid username or password.';
-        });
-        return;
-      }
-
-      widget.onLogin(username, password);
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _errorText = _isSignUp
-              ? 'Could not create account. Please try again.'
-              : 'Could not verify credentials. Please try again.';
-        });
-      }
+    } catch (_) {
+      _setError(_isSignUp
+          ? 'Could not create account. Please try again.'
+          : 'Could not verify credentials. Please try again.');
     } finally {
-      if (mounted) {
-        setState(() {
-          _isChecking = false;
-        });
+      _setLoading(false);
+    }
+  }
+
+  Future<void> _handleSignUp(String username, String password) async {
+    final users = await _loadUsers();
+    if (_findUser(users, username) != null) {
+      _setError('Username already exists.');
+      return;
+    }
+
+    final accountId = const Uuid().v4();
+    final response = await http.put(
+      _userDocumentUri(accountId),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'name': username,
+        'password': password,
+        'items': {},
+      }),
+    );
+
+    if (response.statusCode >= 400) {
+      _setError('Could not create account. Please try again.');
+      return;
+    }
+
+    widget.onLogin(accountId, username, password);
+  }
+
+  Future<void> _handleLogin(String username, String password) async {
+    final users = await _loadUsers();
+    if (users.isEmpty) {
+      _setError('Invalid username or password.');
+      return;
+    }
+
+    final entry = _findUser(users, username);
+    if (entry == null) {
+      _setError('Invalid username or password.');
+      return;
+    }
+
+    final accountId = entry.key;
+    final userData = entry.value;
+    final storedPassword = userData['password']?.toString();
+    if (storedPassword == null || storedPassword != password) {
+      _setError('Invalid username or password.');
+      return;
+    }
+
+    final storedName = userData['name']?.toString() ?? username;
+    widget.onLogin(accountId, storedName, password);
+  }
+
+  Future<Map<String, dynamic>> _loadUsers() async {
+    final response = await http.get(_usersCollectionUri());
+    if (response.statusCode >= 400 || response.body == 'null') {
+      return {};
+    }
+    final decoded = json.decode(response.body);
+    if (decoded is Map<String, dynamic>) {
+      return decoded;
+    }
+    return {};
+  }
+
+  MapEntry<String, Map<String, dynamic>>? _findUser(
+      Map<String, dynamic> users, String name) {
+    for (final entry in users.entries) {
+      final value = entry.value;
+      if (value is Map<String, dynamic>) {
+        final entryName =
+            value['name']?.toString() ?? value['username']?.toString() ?? '';
+        if (entryName.trim() == name) {
+          return MapEntry(entry.key, value);
+        }
       }
     }
+    return null;
+  }
+
+  Uri _usersCollectionUri() =>
+      Uri.https(_firebaseHost, 'users.json');
+
+  Uri _userDocumentUri(String key) =>
+      Uri.https(_firebaseHost, 'users/$key.json');
+
+  String? _validateInputs(String username, String password) {
+    if (username.isEmpty) {
+      return 'Please enter a username.';
+    }
+    if (password.isEmpty) {
+      return 'Please enter a password.';
+    }
+    return null;
+  }
+
+  void _setError(String? message) {
+    if (!mounted) return;
+    setState(() {
+      _errorText = message;
+    });
+  }
+
+  void _setLoading(bool value) {
+    if (!mounted) return;
+    setState(() {
+      _isChecking = value;
+    });
   }
 
   @override
