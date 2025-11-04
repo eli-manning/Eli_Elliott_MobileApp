@@ -90,7 +90,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     if (widget.initialGameId != null && widget.initialGameId!.isNotEmpty) {
       _activeGameId = widget.initialGameId;
     }
-    
   }
 
   void _drawRandomCard(String recipient) {
@@ -113,7 +112,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     } else if (recipient == 'player') {
       ref.read(playerHandProvider.notifier).addCard(drawnCard);
     }
-
   }
 
   void _resetGame() {
@@ -226,7 +224,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         {
           FS_KEY_PLAYER_USER_ID: profile.uid,
           FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
-          FS_KEY_PLAYER_CARDS: playerCards.map((card) => card.toJson()).toList(),
+          FS_KEY_PLAYER_CARDS: playerCards
+              .map((card) => card.toJson())
+              .toList(),
         },
       ];
 
@@ -317,7 +317,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     return stageString[0].toUpperCase() + stageString.substring(1);
   }
 
-
   //////////////////////////////////////////////////////////////////////////
   // Primary Flutter method overridden which describes the layout and bindings for this widget.
   //////////////////////////////////////////////////////////////////////////
@@ -337,7 +336,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ? const SizedBox(
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
               )
             : Icon(FontAwesomeIcons.play),
       ),
