@@ -19,7 +19,7 @@ class WidgetPokerCard extends StatelessWidget {
 
   static const double regularWidth = 60.0;
   static const double regularHeight = 88.0;
-  static const double emphasizedWidth = 72.0;
+  static const double emphasizedWidth = 70.0;
   static const double emphasizedHeight = 104.0;
 
   static const Map<String, String> _suitSymbols = {
