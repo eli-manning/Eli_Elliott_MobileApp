@@ -8,6 +8,10 @@ class PlayerHand extends StateNotifier<List<PokerCard>> {
     state = [...state, card];
   }
 
+  void replaceWith(List<PokerCard> newCards) {
+    state = [...newCards];
+  }
+
   void reset() {
     state = [];
   }
