@@ -22,7 +22,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-
 // App relative file imports
 import '../../db_helpers/db_games.dart';
 import '../../db_helpers/firestore_keys.dart';
@@ -71,7 +70,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   StreamSubscription<DocumentSnapshot>? _gameListener;
   StreamSubscription<QuerySnapshot>? _roundListener;
 
-
   ////////////////////////////////////////////////////////////////
   // Runs the following code once upon initialization
   ////////////////////////////////////////////////////////////////
@@ -92,8 +90,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   @override
   void dispose() {
-  _roundListener?.cancel();
-  super.dispose();
+    _roundListener?.cancel();
+    super.dispose();
   }
 
   ////////////////////////////////////////////////////////////////
@@ -332,21 +330,21 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   GameStage _stringToStage(String? stageString) {
-      switch (stageString) {
-        case 'pregame':
-          return GameStage.pregame;
-        case 'preflop':
-          return GameStage.preflop;
-        case 'flop':
-          return GameStage.flop;
-        case 'turn':
-          return GameStage.turn;
-        case 'river':
-          return GameStage.river;
-        default:
-          return GameStage.pregame; // fallback
-      }
+    switch (stageString) {
+      case 'pregame':
+        return GameStage.pregame;
+      case 'preflop':
+        return GameStage.preflop;
+      case 'flop':
+        return GameStage.flop;
+      case 'turn':
+        return GameStage.turn;
+      case 'river':
+        return GameStage.river;
+      default:
+        return GameStage.pregame; // fallback
     }
+  }
 
   void _listenToRound(String gameId) {
     final roundsRef = FirebaseFirestore.instance
@@ -361,29 +359,34 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
       final doc = snapshot.docs.first;
       final data = doc.data();
-
       if (data == null) return;
+
+      // Build cards first
+      final rawCards = (data[FS_KEY_TABLE_CARDS] as List?) ?? [];
+      final tableCards = rawCards
+          .map((e) => PokerCard.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+      final revealedCount = rawCards.where((e) {
+        final m = Map<String, dynamic>.from(e);
+        return m[FS_KEY_CARD_REVEALED] == true;
+      }).length;
 
       setState(() {
         _gameStage = _stringToStage(data[FS_KEY_ROUND_STAGE]);
-        _revealedTableCards = data['revealedTableCards'] ?? 0;
+        _revealedTableCards = revealedCount; // <- use derived count
         _currentRoundId = doc.id;
       });
 
-      // Update table cards
-      final tableCards = (data[FS_KEY_TABLE_CARDS] as List?)
-              ?.map((e) => PokerCard.fromJson(Map<String, dynamic>.from(e)))
-              .toList() ??
-          [];
       ref.read(tableCardProvider.notifier).replaceWith(tableCards);
 
       // Update the current player's hand
       final uid = ref.read(providerUserProfile).uid;
       final players = (data[FS_KEY_PLAYERS] as List?) ?? [];
       final me = players.cast<Map<String, dynamic>>().firstWhere(
-            (p) => p[FS_KEY_PLAYER_USER_ID] == uid,
-            orElse: () => {},
-          );
+        (p) => p[FS_KEY_PLAYER_USER_ID] == uid,
+        orElse: () => {},
+      );
 
       if (me.isNotEmpty) {
         final myCards = (me['cards'] as List)
@@ -393,7 +396,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       }
     });
   }
-
 
   //////////////////////////////////////////////////////////////////////////
   // Primary Flutter method overridden which describes the layout and bindings for this widget.
