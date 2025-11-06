@@ -87,7 +87,8 @@ class _GameEditScreenState extends ConsumerState<GameEditScreen> {
         _bigBlindController.text = bigBlind.toStringAsFixed(2);
       }
 
-      final ownerId = (data[FS_KEY_OWNER] as String?) ?? '';
+      final ownerId =
+          (data[FS_KEY_OWNER] as String?) ?? (data[FS_KEY_CREATED_BY] as String?) ?? '';
       final players = _parsePlayers(data[FS_KEY_PLAYERS]);
 
       final hasOwner = players.any((p) => p.id == ownerId);

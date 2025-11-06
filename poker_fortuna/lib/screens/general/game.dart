@@ -121,7 +121,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           .get();
       final data = doc.data();
       if (data == null) return null;
-      final ownerId = data[FS_KEY_OWNER] as String?;
+      final ownerId =
+          (data[FS_KEY_OWNER] as String?) ?? (data[FS_KEY_CREATED_BY] as String?);
       if (ownerId == null) return null;
 
       if (mounted) {
@@ -146,7 +147,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     _gameListener = docRef.snapshots().listen((snapshot) {
       final data = snapshot.data();
       if (data == null) return;
-      final ownerId = data[FS_KEY_OWNER] as String?;
+      final ownerId =
+          (data[FS_KEY_OWNER] as String?) ?? (data[FS_KEY_CREATED_BY] as String?);
       if (ownerId == null) return;
       if (!mounted) {
         _gameOwnerId = ownerId;
@@ -532,7 +534,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
       if (createNewRound || _currentRoundId == null) {
         final roundId = await DbGames.addRound(
-          gameId: gameId!,
+          gameId: gameId,
           roundNumber: _nextRoundNumber,
           stage: stageString,
           players: playersPayload,
@@ -550,7 +552,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         );
       } else {
         await DbGames.updateRound(
-          gameId: gameId!,
+          gameId: gameId,
           roundId: _currentRoundId!,
           stage: stageString,
           players: playersPayload,
