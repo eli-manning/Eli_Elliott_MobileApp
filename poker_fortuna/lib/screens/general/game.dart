@@ -125,7 +125,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     return drawnCard;
   }
 
-  // Expect FS_KEY_PLAYERS as List<Map>; fallback to self.
+  // Robust: accept FS_KEY_PLAYERS as List<Map> or Map<userId, Map>
   Future<List<Map<String, dynamic>>> _loadActivePlayers(
     ProviderUserProfile profile,
   ) async {
@@ -149,20 +149,42 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       if (data == null) return fallback;
 
       final rawPlayers = data[FS_KEY_PLAYERS];
-      if (rawPlayers is! List) return fallback;
-
       final activePlayers = <Map<String, dynamic>>[];
-      for (final value in rawPlayers) {
-        if (value is! Map) continue;
-        final entry = Map<String, dynamic>.from(value.cast<String, dynamic>());
-        if (entry[FS_KEY_PLAYER_ACTIVE] != false &&
-            entry.containsKey(FS_KEY_PLAYER_USER_ID)) {
-          activePlayers.add({
-            FS_KEY_PLAYER_USER_ID: entry[FS_KEY_PLAYER_USER_ID],
-            FS_KEY_PLAYER_DISPLAY_NAME: entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
-          });
+
+      if (rawPlayers is List) {
+        for (final value in rawPlayers) {
+          if (value is! Map) continue;
+          final entry = Map<String, dynamic>.from(
+            value.cast<String, dynamic>(),
+          );
+          if (entry[FS_KEY_PLAYER_ACTIVE] != false &&
+              entry.containsKey(FS_KEY_PLAYER_USER_ID)) {
+            activePlayers.add({
+              FS_KEY_PLAYER_USER_ID: entry[FS_KEY_PLAYER_USER_ID],
+              FS_KEY_PLAYER_DISPLAY_NAME:
+                  entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
+            });
+          }
         }
+      } else if (rawPlayers is Map) {
+        rawPlayers.forEach((key, value) {
+          if (value is! Map) return;
+          final entry = Map<String, dynamic>.from(
+            value.cast<String, dynamic>(),
+          );
+          if (entry[FS_KEY_PLAYER_ACTIVE] != false) {
+            activePlayers.add({
+              FS_KEY_PLAYER_USER_ID: entry[FS_KEY_PLAYER_USER_ID] ?? key,
+              FS_KEY_PLAYER_DISPLAY_NAME:
+                  entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
+            });
+          }
+        });
+      } else {
+        // Unknown shape
+        return fallback;
       }
+
       return activePlayers.isEmpty ? fallback : activePlayers;
     } catch (_) {
       Snackbar.show(
@@ -174,7 +196,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     }
   }
 
-  // Start a fresh round: deal to all active players (2 each) and draw 5 table cards locally.
+  // Start a fresh round: deal to all active players (2 each) + draw 5 table cards locally.
   Future<bool> _startNewRound(ProviderUserProfile profile) async {
     final activePlayers = await _loadActivePlayers(profile);
     final cardsNeeded = activePlayers.length * 2 + 5;
@@ -465,7 +487,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
       ref.read(tableCardProvider.notifier).replaceWith(tableCards);
 
-      // Players (list enforced)
+      // Players
       final playersData = (data[FS_KEY_PLAYERS] as List?) ?? [];
       final meta = <Map<String, dynamic>>[];
       final roundHands = <String, List<PokerCard>>{};
@@ -621,6 +643,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     return WillPopScope(
       onWillPop: _confirmExit,
       child: Scaffold(
+        // TODO: only game owner has play button
+        
         floatingActionButton: FloatingActionButton(
           shape: ShapeBorder.lerp(
             const CircleBorder(),
