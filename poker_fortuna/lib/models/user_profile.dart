@@ -11,8 +11,14 @@
 // Flutter external package imports
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+// App relative imports
+import '../db_helpers/firestore_keys.dart';
+
 // Enum definition for account creation status
-enum AccountCreationStep { ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO, ACC_STEP_ONBOARDING_COMPLETE }
+enum AccountCreationStep {
+  ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO,
+  ACC_STEP_ONBOARDING_COMPLETE,
+}
 
 // Enum definition for permission level
 // NOTE: Do NOT change the order of these enums. They are used for permissions
@@ -31,10 +37,14 @@ class UserProfile {
   String _firstName = "";
   String _lastName = "";
   String _email = "";
+  int _chips = 1000;
   PermissionLevel _permissionLevel = PermissionLevel.PRODUCTION;
   int _accountCreationTime = 0;
-  DateTime _dateLastPasswordChange = DateTime.now().add(const Duration(days: -365));
-  AccountCreationStep _accountCreationStep = AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO;
+  DateTime _dateLastPasswordChange = DateTime.now().add(
+    const Duration(days: -365),
+  );
+  AccountCreationStep _accountCreationStep =
+      AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO;
 
   ////////////////////////////////////////////////////////////////////////
   // CONSTRUCTORS
@@ -45,6 +55,7 @@ class UserProfile {
     this._firstName,
     this._lastName,
     this._email,
+    this._chips,
     this._permissionLevel,
     this._accountCreationTime,
     this._dateLastPasswordChange,
@@ -57,29 +68,38 @@ class UserProfile {
     _lastName = "";
     _firstName = "";
     _email = "";
+    _chips = 1000;
     _permissionLevel = PermissionLevel.PRODUCTION;
     _accountCreationTime = 0;
-    _accountCreationStep = AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO;
+    _accountCreationStep =
+        AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO;
   }
 
   ////////////////////////////////////////////////////////////////////////
   // Creates a new User profile and populates using the JSON object passed
   // in as parameter
   ////////////////////////////////////////////////////////////////////////
-  UserProfile.defFromJsonDbObject(Map<String, dynamic> jsonObject, String firebaseUid) {
+  UserProfile.defFromJsonDbObject(
+    Map<String, dynamic> jsonObject,
+    String firebaseUid,
+  ) {
     firstName = jsonObject["first_name"] ?? "";
     lastName = jsonObject["last_name"] ?? "";
     email = jsonObject["email"] ?? "";
     uid = firebaseUid;
+    _chips = (jsonObject[FS_KEY_CHIPS] as num?)?.toInt() ?? 1000;
     permissionLevel = _getPermissionLevelFromString(
-      jsonObject["permission_level"] ?? _getStringFromPermissionLevel(PermissionLevel.PRODUCTION),
+      jsonObject["permission_level"] ??
+          _getStringFromPermissionLevel(PermissionLevel.PRODUCTION),
     );
     _dateLastPasswordChange =
         (jsonObject["date_last_password_change"] as Timestamp?)?.toDate() ??
         DateTime.now().add(const Duration(days: -365));
     accountCreationStep = getStepFromString(
       jsonObject["account_creation_step"] ??
-          getStringFromStep(AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO),
+          getStringFromStep(
+            AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO,
+          ),
     );
   }
 
@@ -94,7 +114,9 @@ class UserProfile {
   set permissionLevel(PermissionLevel value) => _permissionLevel = value;
   set accountCreationTime(int value) => _accountCreationTime = value;
   set dateLastPasswordChange(DateTime value) => _dateLastPasswordChange = value;
-  set accountCreationStep(AccountCreationStep value) => _accountCreationStep = value;
+  set accountCreationStep(AccountCreationStep value) =>
+      _accountCreationStep = value;
+  set chips(int value) => _chips = value;
 
   ////////////////////////////////////////////////////////////////////////
   // GETTERS
@@ -108,6 +130,7 @@ class UserProfile {
   int get accountCreationTime => _accountCreationTime;
   DateTime get dateLastPasswordChange => _dateLastPasswordChange;
   AccountCreationStep get accountCreationStep => _accountCreationStep;
+  int get chips => _chips;
 
   ////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////////////////
@@ -119,15 +142,20 @@ class UserProfile {
   // by checking if key data items exist
   ////////////////////////////////////////////////////////////////////////
   bool isMissingKeyData() {
-    return (uid.isEmpty || firstName.isEmpty || lastName.isEmpty || email.isEmpty);
+    return (uid.isEmpty ||
+        firstName.isEmpty ||
+        lastName.isEmpty ||
+        email.isEmpty);
   }
 
   ////////////////////////////////////////////////////////////////
   // Converts from enum status to string (for DB usage)
   ////////////////////////////////////////////////////////////////
   String getStringFromStep(AccountCreationStep step) {
-    if (step == AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO) return "Contact";
-    if (step == AccountCreationStep.ACC_STEP_ONBOARDING_COMPLETE) return "Complete";
+    if (step == AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO)
+      return "Contact";
+    if (step == AccountCreationStep.ACC_STEP_ONBOARDING_COMPLETE)
+      return "Complete";
     return "Contact";
   }
 
@@ -135,8 +163,10 @@ class UserProfile {
   // Converts from String to enum status (for DB usage)
   ////////////////////////////////////////////////////////////////
   AccountCreationStep getStepFromString(String stepStr) {
-    if (stepStr == "Contact") return AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO;
-    if (stepStr == "Complete") return AccountCreationStep.ACC_STEP_ONBOARDING_COMPLETE;
+    if (stepStr == "Contact")
+      return AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO;
+    if (stepStr == "Complete")
+      return AccountCreationStep.ACC_STEP_ONBOARDING_COMPLETE;
     return AccountCreationStep.ACC_STEP_ONBOARDING_COMPLETE;
   }
 
@@ -173,11 +203,17 @@ class UserProfile {
     jsonObject["first_name"] = firstName;
     jsonObject["last_name"] = lastName;
     jsonObject["email"] = email;
-    jsonObject["email_lowercase"] = email.toLowerCase(); // Added for bf_manage_share_request GCF
-    jsonObject["permission_level"] = _getStringFromPermissionLevel(permissionLevel);
+    jsonObject["email_lowercase"] = email
+        .toLowerCase(); // Added for bf_manage_share_request GCF
+    jsonObject["permission_level"] = _getStringFromPermissionLevel(
+      permissionLevel,
+    );
     jsonObject["account_creation_time"] = accountCreationTime;
     jsonObject["date_last_password_change"] = _dateLastPasswordChange;
-    jsonObject["account_creation_step"] = getStringFromStep(accountCreationStep);
+    jsonObject["account_creation_step"] = getStringFromStep(
+      accountCreationStep,
+    );
+    jsonObject[FS_KEY_CHIPS] = chips;
 
     // Return the JSON object
     return jsonObject;

@@ -37,3 +37,4 @@ const String FS_KEY_GAME_SMALL_BLIND = 'small_blind';
 const String FS_KEY_GAME_BIG_BLIND = 'big_blind';
 const String FS_KEY_GAME_ALLOW_REBUYS = 'allow_rebuys';
 const String FS_KEY_GAME_NOTES = 'notes';
+const String FS_KEY_CHIPS = 'chips';
