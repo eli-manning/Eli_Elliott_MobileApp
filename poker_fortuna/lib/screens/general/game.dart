@@ -16,6 +16,7 @@ import 'dart:math';
 
 // Flutter external package imports
 import 'package:csc322_starter_app/models/card.dart';
+import 'package:csc322_starter_app/providers/game_players.dart';
 import 'package:csc322_starter_app/providers/table_cards.dart';
 import 'package:csc322_starter_app/screens/general/active_games.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -106,8 +107,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     }
   }
 
-  void _drawRandomCard(String recipient) {
+  void _drawRandomCard(String recipient) async {
     final deck = ref.read(cardsProvider);
+
     if (deck.isEmpty) {
       Snackbar.show(
         SnackbarDisplayType.SB_WARNING,
@@ -117,15 +119,84 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       return;
     }
 
-    final index = _random.nextInt(deck.length);
-    final drawnCard = deck[index];
-    ref.read(cardsProvider.notifier).removeCard(drawnCard);
+    final gameRef = FirebaseFirestore.instance
+        .collection(FS_COL_GAMES)
+        .doc(_activeGameId);
+    final gameSnap = await gameRef.get();
+
+    if (!gameSnap.exists) return;
+    final gameData = gameSnap.data();
+    if (gameData == null) return;
+
+    final roundsRef = gameRef
+        .collection(FS_SUBCOL_ROUNDS)
+        .orderBy(FS_KEY_ROUND_NUMBER, descending: true)
+        .limit(1);
+
+    final roundSnap = await roundsRef.get();
+    if (roundSnap.docs.isEmpty) return;
+
+    final roundDoc = roundSnap.docs.first;
+    final roundRef = roundDoc.reference;
+    final roundData = roundDoc.data();
+
+    final roundPlayers = List<Map<String, dynamic>>.from(
+      roundData[FS_KEY_PLAYERS] ?? [],
+    );
+
+    List activePlayers = await _getActivePlayers();
+
+    final deckNotifier = ref.read(cardsProvider.notifier);
 
     if (recipient == 'table') {
+      final index = _random.nextInt(deck.length);
+      final drawnCard = deck[index];
+      deckNotifier.removeCard(drawnCard);
+
       ref.read(tableCardProvider.notifier).addCard(drawnCard);
+
+      await gameRef.update({
+        'tableCards': FieldValue.arrayUnion([drawnCard.toJson()]),
+      });
     } else if (recipient == 'player') {
-      ref.read(playerHandProvider.notifier).addCard(drawnCard);
+      for (final activePlayer in activePlayers) {
+        if (deck.isEmpty) break;
+
+        final index = _random.nextInt(deck.length);
+        final drawnCard = deck[index];
+        deckNotifier.removeCard(drawnCard);
+
+        final playerIndex = roundPlayers.indexWhere(
+          (p) => p[FS_KEY_PLAYER_USER_ID] == activePlayer[FS_KEY_PLAYER_USER_ID],
+        );
+        
+        if (playerIndex >= 0) {
+          final cards = List<Map<String, dynamic>>.from(
+            roundPlayers[playerIndex]['cards'] ?? [],
+          );
+          cards.add(drawnCard.toJson());
+          roundPlayers[playerIndex]['cards'] = cards;
+        }
+
+        await roundRef.update({FS_KEY_PLAYERS: roundPlayers});
+      }
     }
+  }
+
+  Future<List> _getActivePlayers() async {
+    final gameRef = FirebaseFirestore.instance
+        .collection(FS_COL_GAMES)
+        .doc(_activeGameId);
+    final gameSnap = await gameRef.get();
+
+    if (!gameSnap.exists) return [];
+    final gameData = gameSnap.data();
+    if (gameData == null) return [];
+
+    final players = List<Map<String, dynamic>>.from(
+      gameData[FS_KEY_PLAYERS] ?? [],
+    );
+    return players.where((p) => p[FS_KEY_PLAYER_ACTIVE] == true).toList();
   }
 
   void _resetGame() {
@@ -417,8 +488,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   Future<bool> _confirmExit() async {
     if (_isSavingRound) return false;
-    final hasProgress = _hasDealt || _revealedTableCards > 0;
-    if (!hasProgress) return true;
+    // final hasProgress = _hasDealt || _revealedTableCards > 0;
+    // if (!hasProgress) return true;
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -486,7 +557,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                   context.go(ActiveGamesScreen.routeName);
                 }
               }
-
             },
           ),
           title: Text('${_stageToDisplay(_gameStage)}'),
