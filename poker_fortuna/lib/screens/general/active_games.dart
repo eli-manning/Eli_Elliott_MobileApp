@@ -87,12 +87,14 @@ class ActiveGamesScreen extends ConsumerWidget {
                           subtitle: Text('Status: $status'),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () async {
+                            
+                            ref.read(playerHandProvider.notifier).reset();
                             final userProfile = ref.read(providerUserProfile);
                             await DbGames.addPlayerToGame(
                               gameId: doc.id,
                               player: userProfile,
                             );
-                            
+
                             ref
                                 .read(gamePlayersProvider.notifier)
                                 .addPlayer(userProfile);

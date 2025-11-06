@@ -33,9 +33,52 @@ class DbGames {
       FS_KEY_PLAYERS: {
         FS_KEY_PLAYER_USER_ID: profile.uid,
         FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
+        FS_KEY_PLAYER_ACTIVE: "true",
       },
     });
     return docRef.id;
+  }
+
+  static Future<void> leaveGame({
+    required String gameId,
+    required String userId,
+  }) async {
+    final gameRef = _games.doc(gameId);
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(gameRef);
+      if (!snap.exists) return;
+      final data = snap.data() as Map<String, dynamic>;
+
+      // Normalize current players as a List<Map<String, dynamic>>
+      List<Map<String, dynamic>> players = [];
+      if (data[FS_KEY_PLAYERS] is List) {
+        players = List<Map<String, dynamic>>.from(
+          (data[FS_KEY_PLAYERS] as List).map(
+            (e) => Map<String, dynamic>.from(e),
+          ),
+        );
+      } else if (data[FS_KEY_PLAYERS] is Map) {
+        players = [Map<String, dynamic>.from(data[FS_KEY_PLAYERS])];
+      }
+
+      final filtered = players
+          .where((p) => p[FS_KEY_PLAYER_USER_ID] != userId)
+          .toList();
+      final newCount = filtered.length;
+
+      final update = <String, dynamic>{
+        FS_KEY_PLAYERS: filtered,
+        FS_KEY_PLAYER_COUNT: newCount,
+      };
+
+      // If last player left, optionally close out the game
+      if (newCount == 0) {
+        update[FS_KEY_STATUS] = 'inactive';
+        update['endedAt'] = FieldValue.serverTimestamp(); // optional field
+      }
+
+      tx.update(gameRef, update);
+    });
   }
 
   /// Adds a round beneath the given game and returns the new round id.

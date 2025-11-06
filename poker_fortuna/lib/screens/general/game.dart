@@ -17,10 +17,12 @@ import 'dart:math';
 // Flutter external package imports
 import 'package:csc322_starter_app/models/card.dart';
 import 'package:csc322_starter_app/providers/table_cards.dart';
+import 'package:csc322_starter_app/screens/general/active_games.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:go_router/go_router.dart';
 
 // App relative file imports
 import '../../db_helpers/db_games.dart';
@@ -397,6 +399,52 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     });
   }
 
+  Future<void> _leaveGameIfAny() async {
+    final gid = _activeGameId;
+    if ((gid == null) || gid.isEmpty) return;
+    final uid = ref.read(providerUserProfile).uid;
+    if (uid.isEmpty) return;
+    try {
+      await DbGames.leaveGame(gameId: gid, userId: uid);
+    } catch (e) {
+      Snackbar.show(
+        SnackbarDisplayType.SB_WARNING,
+        'Coult not update game membership: $e',
+        context,
+      );
+    }
+  }
+
+  Future<bool> _confirmExit() async {
+    if (_isSavingRound) return false;
+    final hasProgress = _hasDealt || _revealedTableCards > 0;
+    if (!hasProgress) return true;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Leave game?'),
+        content: const Text(
+          'Your current hand/round progress will be left as-is.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Stay'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Leave'),
+          ),
+        ],
+      ),
+    );
+    final ok = result ?? false;
+    if (ok) {
+      await _leaveGameIfAny();
+    }
+    return ok;
+  }
+
   //////////////////////////////////////////////////////////////////////////
   // Primary Flutter method overridden which describes the layout and bindings for this widget.
   //////////////////////////////////////////////////////////////////////////
@@ -407,129 +455,147 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final table = ref.watch(tableCardProvider);
 
     // Return the scaffold
-    return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        shape: ShapeBorder.lerp(CircleBorder(), StadiumBorder(), 0.5),
-        onPressed: _isSavingRound ? null : () => _handlePlayPressed(),
-        splashColor: Theme.of(context).primaryColor,
-        child: _isSavingRound
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : Icon(FontAwesomeIcons.play),
-      ),
-      appBar: AppBar(
-        title: Text('${_stageToDisplay(_gameStage)}'),
-        actions: [
-          IconButton(
-            onPressed: _resetGame,
-            icon: Icon(FontAwesomeIcons.rotate),
+    return WillPopScope(
+      onWillPop: _confirmExit,
+      child: Scaffold(
+        floatingActionButton: FloatingActionButton(
+          shape: ShapeBorder.lerp(CircleBorder(), StadiumBorder(), 0.5),
+          onPressed: _isSavingRound ? null : () => _handlePlayPressed(),
+          splashColor: Theme.of(context).primaryColor,
+          child: _isSavingRound
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Icon(FontAwesomeIcons.play),
+        ),
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const BackButtonIcon(),
+            onPressed: () async {
+              if (await _confirmExit()) {
+                // Use GoRouter back navigation
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  // Fallback: go home if this was entered via .go()
+                  context.go(ActiveGamesScreen.routeName);
+                }
+              }
+
+            },
           ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Deck has ${deck.length} cards remaining',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Current stage: ${_stageToDisplay(_gameStage)}',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            if (_activeGameId != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Active game: $_activeGameId',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              Text(
-                'Next round #: $_nextRoundNumber',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-            if (_lastSavedRoundId != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Last saved round id: $_lastSavedRoundId',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-            const SizedBox(height: 12),
-            Text(
-              'Table cards (${table.length}):',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: WidgetPokerCard.emphasizedHeight + 16,
-              child: table.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No cards on the table yet.',
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                    )
-                  : ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: table.length,
-                      padding: const EdgeInsets.symmetric(horizontal: 1),
-                      separatorBuilder: (_, __) => const SizedBox(width: 2),
-                      itemBuilder: (context, index) {
-                        final card = table[index];
-                        return Center(
-                          child: WidgetPokerCard(
-                            card: card,
-                            width: WidgetPokerCard.emphasizedWidth,
-                            height: WidgetPokerCard.emphasizedHeight,
-                            faceDown: index >= _revealedTableCards,
-                          ),
-                        );
-                      },
-                    ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Current hand (${hand.length}):',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: WidgetPokerCard.emphasizedHeight + 16,
-              child: hand.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No cards drawn yet.',
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                    )
-                  : ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: hand.length,
-                      padding: const EdgeInsets.symmetric(horizontal: 1),
-                      separatorBuilder: (_, __) => const SizedBox(width: 2),
-                      itemBuilder: (context, index) {
-                        final card = hand[index];
-                        return Center(
-                          child: WidgetPokerCard(
-                            card: card,
-                            width: WidgetPokerCard.emphasizedWidth,
-                            height: WidgetPokerCard.emphasizedHeight,
-                          ),
-                        );
-                      },
-                    ),
+          title: Text('${_stageToDisplay(_gameStage)}'),
+          actions: [
+            IconButton(
+              onPressed: _resetGame,
+              icon: Icon(FontAwesomeIcons.rotate),
             ),
           ],
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Deck has ${deck.length} cards remaining',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Current stage: ${_stageToDisplay(_gameStage)}',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              if (_activeGameId != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Active game: $_activeGameId',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                Text(
+                  'Next round #: $_nextRoundNumber',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+              if (_lastSavedRoundId != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Last saved round id: $_lastSavedRoundId',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+              const SizedBox(height: 12),
+              Text(
+                'Table cards (${table.length}):',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: WidgetPokerCard.emphasizedHeight + 16,
+                child: table.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No cards on the table yet.',
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                      )
+                    : ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: table.length,
+                        padding: const EdgeInsets.symmetric(horizontal: 1),
+                        separatorBuilder: (_, __) => const SizedBox(width: 2),
+                        itemBuilder: (context, index) {
+                          final card = table[index];
+                          return Center(
+                            child: WidgetPokerCard(
+                              card: card,
+                              width: WidgetPokerCard.emphasizedWidth,
+                              height: WidgetPokerCard.emphasizedHeight,
+                              faceDown: index >= _revealedTableCards,
+                            ),
+                          );
+                        },
+                      ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Current hand (${hand.length}):',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: WidgetPokerCard.emphasizedHeight + 16,
+                child: hand.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No cards drawn yet.',
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                      )
+                    : ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: hand.length,
+                        padding: const EdgeInsets.symmetric(horizontal: 1),
+                        separatorBuilder: (_, __) => const SizedBox(width: 2),
+                        itemBuilder: (context, index) {
+                          final card = hand[index];
+                          return Center(
+                            child: WidgetPokerCard(
+                              card: card,
+                              width: WidgetPokerCard.emphasizedWidth,
+                              height: WidgetPokerCard.emphasizedHeight,
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
