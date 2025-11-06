@@ -225,6 +225,9 @@ class DbGames {
         .where((p) => p[FS_KEY_PLAYER_ACTIVE] != false)
         .length;
 
+    if (activeCount > 0) {
+      await gameRef.update({'status': 'active'});
+    }
     if (activeCount == 0) {
       // Should never happen because at least the caller is active now.
       return;
