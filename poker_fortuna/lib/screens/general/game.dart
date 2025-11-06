@@ -63,6 +63,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   bool _hasDealt = false;
   int _revealedTableCards = 0;
   String? _activeGameId;
+  String? _gameOwnerId;
   String? _currentRoundId;
   GameStage _gameStage = GameStage.pregame;
 
@@ -100,9 +101,27 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   // Init
   ////////////////////////////////////////////////////////////////
   Future<void> _init() async {
-    if (widget.initialGameId != null && widget.initialGameId!.isNotEmpty) {
-      _activeGameId = widget.initialGameId;
-      _listenToRound(_activeGameId!);
+    final initialId = widget.initialGameId;
+    if (initialId != null && initialId.isNotEmpty) {
+      _activeGameId = initialId;
+      _listenToRound(initialId);
+      await _loadGameOwner(initialId);
+    }
+  }
+
+  Future<void> _loadGameOwner(String gameId) async {
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection(FS_COL_GAMES)
+          .doc(gameId)
+          .get();
+      final data = doc.data();
+      if (data == null) return;
+      final ownerId = data[FS_KEY_CREATED_BY] as String?;
+      if (!mounted || ownerId == null || ownerId == _gameOwnerId) return;
+      setState(() => _gameOwnerId = ownerId);
+    } catch (_) {
+      // Owner data is best-effort; ignore failures.
     }
   }
 
@@ -341,10 +360,19 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     try {
       var gameId = _activeGameId;
       if (gameId == null) {
-        gameId = await DbGames.createGame(profile: profile);
-        _activeGameId = gameId;
+        final createdGameId = await DbGames.createGame(profile: profile);
         _roundListener?.cancel();
-        _listenToRound(gameId);
+        _listenToRound(createdGameId);
+        if (mounted) {
+          setState(() {
+            _activeGameId = createdGameId;
+            _gameOwnerId = profile.uid;
+          });
+        } else {
+          _activeGameId = createdGameId;
+          _gameOwnerId = profile.uid;
+        }
+        gameId = createdGameId;
       }
 
       // Ensure my hand is captured for this persist
@@ -639,31 +667,34 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final deck = ref.watch(cardsProvider);
     final hand = ref.watch(playerHandProvider);
     final table = ref.watch(tableCardProvider);
+    final profile = ref.watch(providerUserProfile);
+    final showPlayButton = _activeGameId == null ||
+        (_gameOwnerId != null && _gameOwnerId == profile.uid);
 
     return WillPopScope(
       onWillPop: _confirmExit,
       child: Scaffold(
-        // TODO: only game owner has play button
-        
-        floatingActionButton: FloatingActionButton(
-          shape: ShapeBorder.lerp(
-            const CircleBorder(),
-            const StadiumBorder(),
-            0.5,
-          ),
-          onPressed: _isSavingRound ? null : () => _handlePlayPressed(),
-          splashColor: Theme.of(context).primaryColor,
-          child: _isSavingRound
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Icon(FontAwesomeIcons.play),
-        ),
+        floatingActionButton: showPlayButton
+            ? FloatingActionButton(
+                shape: ShapeBorder.lerp(
+                  const CircleBorder(),
+                  const StadiumBorder(),
+                  0.5,
+                ),
+                onPressed: _isSavingRound ? null : () => _handlePlayPressed(),
+                splashColor: Theme.of(context).primaryColor,
+                child: _isSavingRound
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(FontAwesomeIcons.play),
+              )
+            : null,
         appBar: AppBar(
           leading: IconButton(
             icon: const BackButtonIcon(),
