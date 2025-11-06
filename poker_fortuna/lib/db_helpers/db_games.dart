@@ -8,6 +8,7 @@
 // Imports
 //////////////////////////////////////////////////////////////////////////
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:csc322_starter_app/providers/provider_user_profile.dart';
 
 import 'firestore_keys.dart';
 
@@ -21,11 +22,18 @@ class DbGames {
       _db.collection(FS_COL_GAMES);
 
   /// Creates a game document in Firestore and returns the new id.
-  static Future<String> createGame({required String createdBy}) async {
+  static Future<String> createGame({
+    required ProviderUserProfile profile,
+  }) async {
     final docRef = await _games.add({
-      FS_KEY_CREATED_BY: createdBy,
+      FS_KEY_CREATED_BY: profile.uid,
       FS_KEY_CREATED_AT: FieldValue.serverTimestamp(),
       FS_KEY_STATUS: 'active',
+      FS_KEY_PLAYER_COUNT: 1,
+      FS_KEY_PLAYERS: {
+        FS_KEY_PLAYER_USER_ID: profile.uid,
+        FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
+      },
     });
     return docRef.id;
   }
@@ -48,15 +56,51 @@ class DbGames {
     });
     return docRef.id;
   }
+
   /// Adds all players to game
-  static Future<void> addPlayersToGame({
+  /// Adds a player to an existing game document in Firestore.
+  static Future<void> addPlayerToGame({
     required String gameId,
-    required List<Map<String, dynamic>> players,
+    required ProviderUserProfile player,
   }) async {
     final gameRef = _games.doc(gameId);
-    await gameRef.update({
-      FS_KEY_PLAYERS: players,
-    });
+
+    // Fetch current players
+    final snapshot = await gameRef.get();
+    final data = snapshot.data();
+
+    List existingPlayers = [];
+
+    if (data != null && data.containsKey(FS_KEY_PLAYERS)) {
+      final rawPlayers = data[FS_KEY_PLAYERS];
+      if (rawPlayers is List) {
+        existingPlayers = List<Map<String, dynamic>>.from(rawPlayers);
+      } else if (rawPlayers is Map) {
+        // Handle older structure if FS_KEY_PLAYERS was a map instead of list
+        existingPlayers = [Map<String, dynamic>.from(rawPlayers)];
+      }
+    }
+
+    // Create new player entry
+    final newPlayer = {
+      FS_KEY_PLAYER_USER_ID: player.uid,
+      FS_KEY_PLAYER_DISPLAY_NAME: player.wholeName,
+    };
+
+    // Avoid adding duplicates
+    final alreadyInGame = existingPlayers.any(
+      (p) => p[FS_KEY_PLAYER_USER_ID] == player.uid,
+    );
+
+    if (!alreadyInGame) {
+      existingPlayers.add(newPlayer);
+
+      // Update Firestore
+      await gameRef.update({
+        FS_KEY_PLAYERS: existingPlayers,
+        FS_KEY_PLAYER_COUNT: existingPlayers.length,
+      });
+    }
   }
 
   static Future<void> updateRound({
@@ -66,7 +110,10 @@ class DbGames {
     required List<Map<String, dynamic>> players,
     required List<Map<String, dynamic>> tableCards,
   }) async {
-    final roundRef = _games.doc(gameId).collection(FS_SUBCOL_ROUNDS).doc(roundId);
+    final roundRef = _games
+        .doc(gameId)
+        .collection(FS_SUBCOL_ROUNDS)
+        .doc(roundId);
     await roundRef.update({
       FS_KEY_ROUND_STAGE: stage,
       FS_KEY_PLAYERS: players,

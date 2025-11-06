@@ -12,8 +12,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:csc322_starter_app/db_helpers/db_games.dart';
 import 'package:csc322_starter_app/main.dart';
+import 'package:csc322_starter_app/models/user_profile.dart';
+import 'package:csc322_starter_app/providers/game_players.dart';
+import 'package:csc322_starter_app/providers/player_hand.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 // App relative imports
 import '../../db_helpers/firestore_keys.dart';
@@ -38,15 +42,10 @@ class ActiveGamesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       floatingActionButton: FloatingActionButton(
-        onPressed: () async{
+        onPressed: () async {
           final userProfile = ref.read(providerUserProfile);
-          var gameId = await DbGames.createGame(createdBy: userProfile.uid);
-          var _activeGameId = gameId;
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => GameScreen(initialGameId: _activeGameId),
-            ),
-          );
+          var gameId = await DbGames.createGame(profile: userProfile);
+          context.pushNamed('game', pathParameters: {'id': gameId});
         },
         child: const Icon(Icons.add),
       ),
@@ -55,10 +54,7 @@ class ActiveGamesScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'All games',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text('All games', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             Expanded(
               child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -83,17 +79,27 @@ class ActiveGamesScreen extends ConsumerWidget {
                     itemBuilder: (context, index) {
                       final doc = docs[index];
                       final data = doc.data();
-                      final status = (data[FS_KEY_STATUS] as String?) ?? 'active';
+                      final status =
+                          (data[FS_KEY_STATUS] as String?) ?? 'active';
                       return Card(
                         child: ListTile(
                           title: Text('Game ${doc.id}'),
                           subtitle: Text('Status: $status'),
                           trailing: const Icon(Icons.chevron_right),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => GameScreen(initialGameId: doc.id),
-                              ),
+                          onTap: () async {
+                            final userProfile = ref.read(providerUserProfile);
+                            await DbGames.addPlayerToGame(
+                              gameId: doc.id,
+                              player: userProfile,
+                            );
+                            
+                            ref
+                                .read(gamePlayersProvider.notifier)
+                                .addPlayer(userProfile);
+
+                            context.pushNamed(
+                              'game',
+                              pathParameters: {'id': doc.id},
                             );
                           },
                         ),

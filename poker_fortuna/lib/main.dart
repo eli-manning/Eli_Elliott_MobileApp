@@ -12,6 +12,7 @@
 // Dart imports
 
 // Flutter external package imports
+import 'package:csc322_starter_app/screens/general/game.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -99,6 +100,14 @@ class _MyAppState extends State<MyApp> {
         path: ScreenAlternate.routeName,
         builder: (BuildContext context, GoRouterState state) => ScreenAlternate(),
       ),
+      GoRoute(
+        path: '/game/:id',
+        name: 'game',
+        builder: (BuildContext context, GoRouterState state) {
+          final gameId = state.pathParameters['id']!;
+          return GameScreen(initialGameId: gameId);
+        },
+      )
     ],
   );
 

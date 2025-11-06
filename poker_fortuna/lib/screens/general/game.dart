@@ -228,7 +228,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     try {
       var gameId = _activeGameId;
       if (gameId == null) {
-        gameId = await DbGames.createGame(createdBy: profile.uid);
+        gameId = await DbGames.createGame(profile: profile);
         _activeGameId = gameId;
       }
 
