@@ -33,7 +33,7 @@ class DbGames {
       FS_KEY_PLAYERS: {
         FS_KEY_PLAYER_USER_ID: profile.uid,
         FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
-        FS_KEY_PLAYER_ACTIVE: "true",
+        FS_KEY_PLAYER_ACTIVE: true,
       },
     });
     return docRef.id;
@@ -61,13 +61,20 @@ class DbGames {
         players = [Map<String, dynamic>.from(data[FS_KEY_PLAYERS])];
       }
 
-      final filtered = players
-          .where((p) => p[FS_KEY_PLAYER_USER_ID] != userId)
-          .toList();
-      final newCount = filtered.length;
+      final index =
+          players.indexWhere((p) => p[FS_KEY_PLAYER_USER_ID] == userId);
+      if (index == -1) return;
+
+      final player = Map<String, dynamic>.from(players[index]);
+      player[FS_KEY_PLAYER_ACTIVE] = false;
+      players[index] = player;
+
+      final newCount = players
+          .where((p) => p[FS_KEY_PLAYER_ACTIVE] != false)
+          .length;
 
       final update = <String, dynamic>{
-        FS_KEY_PLAYERS: filtered,
+        FS_KEY_PLAYERS: players,
         FS_KEY_PLAYER_COUNT: newCount,
       };
 
@@ -128,6 +135,7 @@ class DbGames {
     final newPlayer = {
       FS_KEY_PLAYER_USER_ID: player.uid,
       FS_KEY_PLAYER_DISPLAY_NAME: player.wholeName,
+      FS_KEY_PLAYER_ACTIVE: true,
     };
 
     // Avoid adding duplicates
