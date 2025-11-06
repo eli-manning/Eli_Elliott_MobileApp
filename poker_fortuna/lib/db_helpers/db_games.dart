@@ -30,8 +30,6 @@ class DbGames {
     return querySnapshot.docs.isNotEmpty;
   }
 
-
-
   /// Creates a game document in Firestore and returns the new id.
   static Future<String> createGame({
     required ProviderUserProfile profile,
