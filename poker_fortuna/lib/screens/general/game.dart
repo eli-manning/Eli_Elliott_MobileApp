@@ -122,7 +122,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       final data = doc.data();
       if (data == null) return null;
       final ownerId =
-          (data[FS_KEY_OWNER] as String?) ?? (data[FS_KEY_CREATED_BY] as String?);
+          (data[FS_KEY_OWNER] as String?) ??
+          (data[FS_KEY_CREATED_BY] as String?);
       if (ownerId == null) return null;
 
       if (mounted) {
@@ -142,13 +143,15 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   void _listenToGame(String gameId) {
     _gameListener?.cancel();
-    final docRef =
-        FirebaseFirestore.instance.collection(FS_COL_GAMES).doc(gameId);
+    final docRef = FirebaseFirestore.instance
+        .collection(FS_COL_GAMES)
+        .doc(gameId);
     _gameListener = docRef.snapshots().listen((snapshot) {
       final data = snapshot.data();
       if (data == null) return;
       final ownerId =
-          (data[FS_KEY_OWNER] as String?) ?? (data[FS_KEY_CREATED_BY] as String?);
+          (data[FS_KEY_OWNER] as String?) ??
+          (data[FS_KEY_CREATED_BY] as String?);
       if (ownerId == null) return;
       if (!mounted) {
         _gameOwnerId = ownerId;
@@ -363,9 +366,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     }
 
     final newOwnerId = await Navigator.of(context).push<String?>(
-      MaterialPageRoute(
-        builder: (_) => GameEditScreen(gameId: gameId),
-      ),
+      MaterialPageRoute(builder: (_) => GameEditScreen(gameId: gameId)),
     );
 
     if (!mounted) return;
@@ -673,6 +674,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final isOwner = _gameOwnerId == profile.uid;
 
     if (_isSavingRound) return false;
+
+    final players = await _loadActivePlayers(profile);
+    final canLeave = !isOwner || players.length <= 1;
+
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -686,21 +691,24 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             child: const Text('Stay'),
           ),
           FilledButton(
-            onPressed: !isOwner
-                ? () => Navigator.of(ctx).pop(true)
-                : () {
-                    Snackbar.show(
-                      SnackbarDisplayType.SB_WARNING,
-                      'Please assign a new owner before leaving the game.',
-                      context,
-                    );
-                    Navigator.of(ctx).pop(false);
-                  },
+            onPressed: () {
+              if (canLeave) {
+                Navigator.of(ctx).pop(true);
+              } else {
+                Snackbar.show(
+                  SnackbarDisplayType.SB_WARNING,
+                  'Please assign a new owner before leaving the game.',
+                  context,
+                );
+                Navigator.of(ctx).pop(false);
+              }
+            },
             child: const Text('Leave'),
           ),
         ],
       ),
     );
+
     final ok = result ?? false;
     if (ok) await _leaveGameIfAny();
     return ok;
@@ -756,7 +764,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final hand = ref.watch(playerHandProvider);
     final table = ref.watch(tableCardProvider);
     final profile = ref.watch(providerUserProfile);
-    final activePlayers = _loadActivePlayers(profile);
+    // final activePlayers = _loadActivePlayers(profile);
     final showPlayButton =
         _activeGameId == null ||
         (_gameOwnerId != null && _gameOwnerId == profile.uid);
@@ -813,13 +821,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Row(
-              //   crossAxisAlignment: CrossAxisAlignment.center,
-              //   // TODO: names/icons/profiles of all active players helper 
-              //   children: [
-                  
-              //   ],
-              // ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                // TODO: names/icons/profiles of all active players helper
+                children: [],
+              ),
               Text(
                 'Deck has ${deck.length} cards remaining',
                 style: Theme.of(context).textTheme.titleMedium,
