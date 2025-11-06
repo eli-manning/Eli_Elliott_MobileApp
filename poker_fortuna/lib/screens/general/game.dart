@@ -312,21 +312,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     return true;
   }
 
-  // void _resetGame() {
-  //   ref.read(cardsProvider.notifier).resetDeck();
-  //   ref.read(playerHandProvider.notifier).reset();
-  //   ref.read(tableCardProvider.notifier).reset();
-  //   _currentRoundHands.clear();
-
-  //   setState(() {
-  //     _hasDealt = false;
-  //     _revealedTableCards = 0;
-  //     _gameStage = GameStage.pregame;
-  //     _currentRoundPlayersMeta = [];
-  //     _currentRoundId = null;
-  //   });
-  // }
-
   void _clear() {
     ref.read(playerHandProvider.notifier).reset();
     ref.read(tableCardProvider.notifier).reset();
@@ -771,6 +756,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final hand = ref.watch(playerHandProvider);
     final table = ref.watch(tableCardProvider);
     final profile = ref.watch(providerUserProfile);
+    final activePlayers = _loadActivePlayers(profile);
     final showPlayButton =
         _activeGameId == null ||
         (_gameOwnerId != null && _gameOwnerId == profile.uid);
@@ -827,6 +813,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Row(
+              //   crossAxisAlignment: CrossAxisAlignment.center,
+              //   // TODO: names/icons/profiles of all active players helper 
+              //   children: [
+                  
+              //   ],
+              // ),
               Text(
                 'Deck has ${deck.length} cards remaining',
                 style: Theme.of(context).textTheme.titleMedium,
