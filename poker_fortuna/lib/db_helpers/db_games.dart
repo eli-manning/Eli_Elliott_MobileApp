@@ -24,8 +24,15 @@ class DbGames {
   /// Creates a game document in Firestore and returns the new id.
   static Future<String> createGame({
     required ProviderUserProfile profile,
+    String? name,
+    double? minBuyIn,
+    int? maxPlayers,
+    double? smallBlind,
+    double? bigBlind,
+    bool allowRebuys = true,
+    String? notes,
   }) async {
-    final docRef = await _games.add({
+    final payload = <String, dynamic>{
       FS_KEY_CREATED_BY: profile.uid,
       FS_KEY_CREATED_AT: FieldValue.serverTimestamp(),
       FS_KEY_STATUS: 'active',
@@ -37,7 +44,29 @@ class DbGames {
           FS_KEY_PLAYER_ACTIVE: true,
         },
       },
-    });
+    };
+
+    if (name != null && name.trim().isNotEmpty) {
+      payload[FS_KEY_GAME_NAME] = name.trim();
+    }
+    if (minBuyIn != null) {
+      payload[FS_KEY_GAME_MIN_BUY_IN] = minBuyIn;
+    }
+    if (maxPlayers != null) {
+      payload[FS_KEY_GAME_MAX_PLAYERS] = maxPlayers;
+    }
+    if (smallBlind != null) {
+      payload[FS_KEY_GAME_SMALL_BLIND] = smallBlind;
+    }
+    if (bigBlind != null) {
+      payload[FS_KEY_GAME_BIG_BLIND] = bigBlind;
+    }
+    payload[FS_KEY_GAME_ALLOW_REBUYS] = allowRebuys;
+    if (notes != null && notes.trim().isNotEmpty) {
+      payload[FS_KEY_GAME_NOTES] = notes.trim();
+    }
+
+    final docRef = await _games.add(payload);
     return docRef.id;
   }
 
