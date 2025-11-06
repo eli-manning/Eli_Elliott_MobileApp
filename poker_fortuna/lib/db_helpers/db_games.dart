@@ -43,6 +43,7 @@ class DbGames {
   }) async {
     final payload = <String, dynamic>{
       FS_KEY_OWNER: profile.uid,
+      FS_KEY_CREATED_BY: profile.uid,
       FS_KEY_CREATED_AT: FieldValue.serverTimestamp(),
       FS_KEY_STATUS: 'active',
       FS_KEY_PLAYER_COUNT: 1,
@@ -249,6 +250,7 @@ class DbGames {
   }) async {
     final update = <String, dynamic>{
       FS_KEY_OWNER: ownerUserId,
+      FS_KEY_CREATED_BY: ownerUserId,
       FS_KEY_GAME_NAME: name.trim(),
       FS_KEY_GAME_MIN_BUY_IN: minBuyIn,
       FS_KEY_GAME_MAX_PLAYERS: maxPlayers,
