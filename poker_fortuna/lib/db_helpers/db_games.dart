@@ -30,13 +30,13 @@ class DbGames {
       FS_KEY_CREATED_AT: FieldValue.serverTimestamp(),
       FS_KEY_STATUS: 'active',
       FS_KEY_PLAYER_COUNT: 1,
-      FS_KEY_PLAYERS: [
-        {
+      FS_KEY_PLAYERS: {
+        profile.uid: {
           FS_KEY_PLAYER_USER_ID: profile.uid,
           FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
           FS_KEY_PLAYER_ACTIVE: true,
         },
-      ],
+      },
     });
     return docRef.id;
   }
@@ -52,27 +52,39 @@ class DbGames {
       final data = snap.data() as Map<String, dynamic>;
 
       // Normalize current players as a List<Map<String, dynamic>>
-      List<Map<String, dynamic>> players = [];
-      if (data[FS_KEY_PLAYERS] is List) {
-        players = List<Map<String, dynamic>>.from(
-          (data[FS_KEY_PLAYERS] as List).map(
-            (e) => Map<String, dynamic>.from(e),
-          ),
-        );
-      } else if (data[FS_KEY_PLAYERS] is Map) {
-        players = [Map<String, dynamic>.from(data[FS_KEY_PLAYERS])];
+      final rawPlayers = data[FS_KEY_PLAYERS];
+      final players = <String, Map<String, dynamic>>{};
+      if (rawPlayers is Map) {
+        rawPlayers.forEach((key, value) {
+          if (value is Map<String, dynamic>) {
+            players[key] = Map<String, dynamic>.from(value);
+          } else if (value is Map) {
+            players[key] = Map<String, dynamic>.from(
+              value.cast<String, dynamic>(),
+            );
+          }
+        });
+      } else if (rawPlayers is List) {
+        for (final entry in rawPlayers) {
+          if (entry is Map && entry.containsKey(FS_KEY_PLAYER_USER_ID)) {
+            final mapEntry = Map<String, dynamic>.from(
+              entry.cast<String, dynamic>(),
+            );
+            final uid = mapEntry[FS_KEY_PLAYER_USER_ID] as String?;
+            if (uid != null) {
+              players[uid] = mapEntry;
+            }
+          }
+        }
       }
 
-      final index = players.indexWhere(
-        (p) => p[FS_KEY_PLAYER_USER_ID] == userId,
-      );
-      if (index == -1) return;
+      if (!players.containsKey(userId)) return;
 
-      final player = Map<String, dynamic>.from(players[index]);
+      final player = Map<String, dynamic>.from(players[userId]!);
       player[FS_KEY_PLAYER_ACTIVE] = false;
-      players[index] = player;
+      players[userId] = player;
 
-      final newCount = players
+      final newCount = players.values
           .where((p) => p[FS_KEY_PLAYER_ACTIVE] != false)
           .length;
 
@@ -122,15 +134,32 @@ class DbGames {
     final snapshot = await gameRef.get();
     final data = snapshot.data();
 
-    List<Map<String, dynamic>> existingPlayers = [];
+    final existingPlayers = <String, Map<String, dynamic>>{};
 
     if (data != null && data.containsKey(FS_KEY_PLAYERS)) {
       final rawPlayers = data[FS_KEY_PLAYERS];
-      if (rawPlayers is List) {
-        existingPlayers = List<Map<String, dynamic>>.from(rawPlayers);
-      } else if (rawPlayers is Map) {
-        // Handle older structure if FS_KEY_PLAYERS was a map instead of list
-        existingPlayers = [Map<String, dynamic>.from(rawPlayers)];
+      if (rawPlayers is Map) {
+        rawPlayers.forEach((key, value) {
+          if (value is Map<String, dynamic>) {
+            existingPlayers[key] = Map<String, dynamic>.from(value);
+          } else if (value is Map) {
+            existingPlayers[key] = Map<String, dynamic>.from(
+              value.cast<String, dynamic>(),
+            );
+          }
+        });
+      } else if (rawPlayers is List) {
+        for (final entry in rawPlayers) {
+          if (entry is Map && entry.containsKey(FS_KEY_PLAYER_USER_ID)) {
+            final mapEntry = Map<String, dynamic>.from(
+              entry.cast<String, dynamic>(),
+            );
+            final uid = mapEntry[FS_KEY_PLAYER_USER_ID] as String?;
+            if (uid != null) {
+              existingPlayers[uid] = mapEntry;
+            }
+          }
+        }
       }
     }
 
@@ -141,23 +170,19 @@ class DbGames {
       FS_KEY_PLAYER_ACTIVE: true,
     };
 
-    // Avoid adding duplicates
-    final existingIndex = existingPlayers.indexWhere(
-      (p) => p[FS_KEY_PLAYER_USER_ID] == player.uid,
-    );
-
-    if (existingIndex == -1) {
-      existingPlayers.add(newPlayer);
-    } else {
+    final hasExisting = existingPlayers.containsKey(player.uid);
+    if (hasExisting) {
       final updatedPlayer = Map<String, dynamic>.from(
-        existingPlayers[existingIndex],
+        existingPlayers[player.uid]!,
       );
       updatedPlayer[FS_KEY_PLAYER_DISPLAY_NAME] = player.wholeName;
       updatedPlayer[FS_KEY_PLAYER_ACTIVE] = true;
-      existingPlayers[existingIndex] = updatedPlayer;
+      existingPlayers[player.uid] = updatedPlayer;
+    } else {
+      existingPlayers[player.uid] = Map<String, dynamic>.from(newPlayer);
     }
 
-    final activeCount = existingPlayers
+    final activeCount = existingPlayers.values
         .where((p) => p[FS_KEY_PLAYER_ACTIVE] != false)
         .length;
 
