@@ -23,6 +23,7 @@ const String FS_KEY_STATUS = 'status';
 const String FS_KEY_ROUND_NUMBER = 'round_number';
 const String FS_KEY_TABLE_CARDS = 'table_cards';
 const String FS_KEY_PLAYERS = 'players';
+const String FS_KEY_PLAYER_COUNT = 'player_count';
 const String FS_KEY_PLAYER_USER_ID = 'user_id';
 const String FS_KEY_PLAYER_DISPLAY_NAME = 'display_name';
 const String FS_KEY_PLAYER_CARDS = 'cards';
