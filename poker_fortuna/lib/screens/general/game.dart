@@ -24,6 +24,7 @@ import 'package:go_router/go_router.dart';
 import 'package:csc322_starter_app/models/card.dart';
 import 'package:csc322_starter_app/providers/table_cards.dart';
 import 'package:csc322_starter_app/screens/general/active_games.dart';
+import 'edit_game.dart';
 
 import '../../db_helpers/db_games.dart';
 import '../../db_helpers/firestore_keys.dart';
@@ -109,19 +110,29 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     }
   }
 
-  Future<void> _loadGameOwner(String gameId) async {
+  Future<String?> _loadGameOwner(String gameId) async {
     try {
       final doc = await FirebaseFirestore.instance
           .collection(FS_COL_GAMES)
           .doc(gameId)
           .get();
       final data = doc.data();
-      if (data == null) return;
-      final ownerId = data[FS_KEY_CREATED_BY] as String?;
-      if (!mounted || ownerId == null || ownerId == _gameOwnerId) return;
-      setState(() => _gameOwnerId = ownerId);
+      if (data == null) return null;
+      final ownerId = data[FS_KEY_OWNER] as String?;
+      if (ownerId == null) return null;
+
+      if (mounted) {
+        if (_gameOwnerId != ownerId) {
+          setState(() => _gameOwnerId = ownerId);
+        }
+      } else {
+        _gameOwnerId = ownerId;
+      }
+
+      return ownerId;
     } catch (_) {
       // Owner data is best-effort; ignore failures.
+      return _gameOwnerId;
     }
   }
 
@@ -277,20 +288,20 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     return true;
   }
 
-  void _resetGame() {
-    ref.read(cardsProvider.notifier).resetDeck();
-    ref.read(playerHandProvider.notifier).reset();
-    ref.read(tableCardProvider.notifier).reset();
-    _currentRoundHands.clear();
+  // void _resetGame() {
+  //   ref.read(cardsProvider.notifier).resetDeck();
+  //   ref.read(playerHandProvider.notifier).reset();
+  //   ref.read(tableCardProvider.notifier).reset();
+  //   _currentRoundHands.clear();
 
-    setState(() {
-      _hasDealt = false;
-      _revealedTableCards = 0;
-      _gameStage = GameStage.pregame;
-      _currentRoundPlayersMeta = [];
-      _currentRoundId = null;
-    });
-  }
+  //   setState(() {
+  //     _hasDealt = false;
+  //     _revealedTableCards = 0;
+  //     _gameStage = GameStage.pregame;
+  //     _currentRoundPlayersMeta = [];
+  //     _currentRoundId = null;
+  //   });
+  // }
 
   void _clear() {
     ref.read(playerHandProvider.notifier).reset();
@@ -302,6 +313,61 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   ////////////////////////////////////////////////////////////////
   // User action
   ////////////////////////////////////////////////////////////////
+  Future<void> _editGame() async {
+    final gameId = _activeGameId;
+    if (gameId == null) {
+      Snackbar.show(
+        SnackbarDisplayType.SB_WARNING,
+        'No active game to edit.',
+        context,
+      );
+      return;
+    }
+
+    final profile = ref.read(providerUserProfile);
+    if (profile.uid.isEmpty) {
+      Snackbar.show(
+        SnackbarDisplayType.SB_ERROR,
+        'Please sign in to edit game settings.',
+        context,
+      );
+      return;
+    }
+
+    final ownerId = _gameOwnerId ?? await _loadGameOwner(gameId);
+    if (ownerId == null) {
+      Snackbar.show(
+        SnackbarDisplayType.SB_WARNING,
+        'Owner information unavailable. Try again shortly.',
+        context,
+      );
+      return;
+    }
+
+    if (ownerId != profile.uid) {
+      Snackbar.show(
+        SnackbarDisplayType.SB_WARNING,
+        'Only the game owner can change settings.',
+        context,
+      );
+      return;
+    }
+
+    final newOwnerId = await Navigator.of(context).push<String?>(
+      MaterialPageRoute(
+        builder: (_) => GameEditScreen(gameId: gameId),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (newOwnerId != null && newOwnerId.isNotEmpty) {
+      setState(() => _gameOwnerId = newOwnerId);
+    } else {
+      await _loadGameOwner(gameId);
+    }
+  }
+
   Future<void> _handlePlayPressed() async {
     if (_isSavingRound) return;
 
@@ -593,6 +659,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   Future<bool> _confirmExit() async {
+    final profile = ref.watch(providerUserProfile);
+    final isOwner = _gameOwnerId == profile.uid;
+
     if (_isSavingRound) return false;
     final result = await showDialog<bool>(
       context: context,
@@ -607,7 +676,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             child: const Text('Stay'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: !isOwner
+                ? () => Navigator.of(ctx).pop(true)
+                : () {
+                    Snackbar.show(
+                      SnackbarDisplayType.SB_WARNING,
+                      'Please assign a new owner before leaving the game.',
+                      context,
+                    );
+                    Navigator.of(ctx).pop(false);
+                  },
             child: const Text('Leave'),
           ),
         ],
@@ -668,7 +746,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final hand = ref.watch(playerHandProvider);
     final table = ref.watch(tableCardProvider);
     final profile = ref.watch(providerUserProfile);
-    final showPlayButton = _activeGameId == null ||
+    final showPlayButton =
+        _activeGameId == null ||
         (_gameOwnerId != null && _gameOwnerId == profile.uid);
 
     return WillPopScope(
@@ -711,8 +790,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           title: Text(_stageToDisplay(_gameStage)),
           actions: [
             IconButton(
-              onPressed: _resetGame,
-              icon: const Icon(FontAwesomeIcons.rotate),
+              onPressed: _editGame,
+              icon: const Icon(Icons.settings),
             ),
           ],
         ),
