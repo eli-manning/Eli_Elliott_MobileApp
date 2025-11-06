@@ -42,7 +42,7 @@ class DbGames {
     String? notes,
   }) async {
     final payload = <String, dynamic>{
-      FS_KEY_CREATED_BY: profile.uid,
+      FS_KEY_OWNER: profile.uid,
       FS_KEY_CREATED_AT: FieldValue.serverTimestamp(),
       FS_KEY_STATUS: 'active',
       FS_KEY_PLAYER_COUNT: 1,
@@ -234,6 +234,36 @@ class DbGames {
       FS_KEY_PLAYERS: existingPlayers,
       FS_KEY_PLAYER_COUNT: activeCount,
     });
+  }
+
+  static Future<void> updateGameSettings({
+    required String gameId,
+    required String ownerUserId,
+    required String name,
+    required double minBuyIn,
+    required int maxPlayers,
+    required double smallBlind,
+    required double bigBlind,
+    required bool allowRebuys,
+    String? notes,
+  }) async {
+    final update = <String, dynamic>{
+      FS_KEY_OWNER: ownerUserId,
+      FS_KEY_GAME_NAME: name.trim(),
+      FS_KEY_GAME_MIN_BUY_IN: minBuyIn,
+      FS_KEY_GAME_MAX_PLAYERS: maxPlayers,
+      FS_KEY_GAME_SMALL_BLIND: smallBlind,
+      FS_KEY_GAME_BIG_BLIND: bigBlind,
+      FS_KEY_GAME_ALLOW_REBUYS: allowRebuys,
+    };
+
+    if (notes != null && notes.trim().isNotEmpty) {
+      update[FS_KEY_GAME_NOTES] = notes.trim();
+    } else {
+      update[FS_KEY_GAME_NOTES] = FieldValue.delete();
+    }
+
+    await _games.doc(gameId).update(update);
   }
 
   static Future<void> updateRound({

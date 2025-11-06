@@ -18,7 +18,7 @@ const String FS_SUBCOL_PARTICIPANTS = 'participants';
 // FIRESTORE MID-LEVEL COLLECTION/DOCUMENT NAMES/KEYS
 ///////////////////////////////////////////////////////////////////////////
 const String FS_KEY_CREATED_AT = 'created_at';
-const String FS_KEY_CREATED_BY = 'created_by';
+const String FS_KEY_OWNER = 'owner';
 const String FS_KEY_STATUS = 'status';
 const String FS_KEY_ROUND_NUMBER = 'round_number';
 const String FS_KEY_TABLE_CARDS = 'table_cards';
