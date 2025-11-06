@@ -30,11 +30,13 @@ class DbGames {
       FS_KEY_CREATED_AT: FieldValue.serverTimestamp(),
       FS_KEY_STATUS: 'active',
       FS_KEY_PLAYER_COUNT: 1,
-      FS_KEY_PLAYERS: {
-        FS_KEY_PLAYER_USER_ID: profile.uid,
-        FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
-        FS_KEY_PLAYER_ACTIVE: true,
-      },
+      FS_KEY_PLAYERS: [
+        {
+          FS_KEY_PLAYER_USER_ID: profile.uid,
+          FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
+          FS_KEY_PLAYER_ACTIVE: true,
+        },
+      ],
     });
     return docRef.id;
   }
@@ -61,8 +63,9 @@ class DbGames {
         players = [Map<String, dynamic>.from(data[FS_KEY_PLAYERS])];
       }
 
-      final index =
-          players.indexWhere((p) => p[FS_KEY_PLAYER_USER_ID] == userId);
+      final index = players.indexWhere(
+        (p) => p[FS_KEY_PLAYER_USER_ID] == userId,
+      );
       if (index == -1) return;
 
       final player = Map<String, dynamic>.from(players[index]);
@@ -119,7 +122,7 @@ class DbGames {
     final snapshot = await gameRef.get();
     final data = snapshot.data();
 
-    List existingPlayers = [];
+    List<Map<String, dynamic>> existingPlayers = [];
 
     if (data != null && data.containsKey(FS_KEY_PLAYERS)) {
       final rawPlayers = data[FS_KEY_PLAYERS];
@@ -139,19 +142,35 @@ class DbGames {
     };
 
     // Avoid adding duplicates
-    final alreadyInGame = existingPlayers.any(
+    final existingIndex = existingPlayers.indexWhere(
       (p) => p[FS_KEY_PLAYER_USER_ID] == player.uid,
     );
 
-    if (!alreadyInGame) {
+    if (existingIndex == -1) {
       existingPlayers.add(newPlayer);
-
-      // Update Firestore
-      await gameRef.update({
-        FS_KEY_PLAYERS: existingPlayers,
-        FS_KEY_PLAYER_COUNT: existingPlayers.length,
-      });
+    } else {
+      final updatedPlayer = Map<String, dynamic>.from(
+        existingPlayers[existingIndex],
+      );
+      updatedPlayer[FS_KEY_PLAYER_DISPLAY_NAME] = player.wholeName;
+      updatedPlayer[FS_KEY_PLAYER_ACTIVE] = true;
+      existingPlayers[existingIndex] = updatedPlayer;
     }
+
+    final activeCount = existingPlayers
+        .where((p) => p[FS_KEY_PLAYER_ACTIVE] != false)
+        .length;
+
+    if (activeCount == 0) {
+      // Should never happen because at least the caller is active now.
+      return;
+    }
+
+    // Update Firestore
+    await gameRef.update({
+      FS_KEY_PLAYERS: existingPlayers,
+      FS_KEY_PLAYER_COUNT: activeCount,
+    });
   }
 
   static Future<void> updateRound({
