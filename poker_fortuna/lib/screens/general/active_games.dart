@@ -12,16 +12,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:csc322_starter_app/db_helpers/db_games.dart';
 import 'package:csc322_starter_app/main.dart';
-import 'package:csc322_starter_app/models/user_profile.dart';
 import 'package:csc322_starter_app/providers/game_players.dart';
 import 'package:csc322_starter_app/providers/player_hand.dart';
+import 'package:csc322_starter_app/screens/general/add_game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 // App relative imports
 import '../../db_helpers/firestore_keys.dart';
-import 'game.dart';
 
 //////////////////////////////////////////////////////////////////////////
 // Home Screen
@@ -43,8 +42,15 @@ class ActiveGamesScreen extends ConsumerWidget {
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
+          final gameId = await Navigator.of(context).push<String>(
+            MaterialPageRoute(builder: (context) => const AddGame()),
+          );
+          if (gameId == null) return;
+
+          ref.read(playerHandProvider.notifier).reset();
           final userProfile = ref.read(providerUserProfile);
-          var gameId = await DbGames.createGame(profile: userProfile);
+          ref.read(gamePlayersProvider.notifier).addPlayer(userProfile);
+
           context.pushNamed('game', pathParameters: {'id': gameId});
         },
         child: const Icon(Icons.add),
@@ -79,15 +85,39 @@ class ActiveGamesScreen extends ConsumerWidget {
                     itemBuilder: (context, index) {
                       final doc = docs[index];
                       final data = doc.data();
+                      final title = (data[FS_KEY_GAME_NAME] as String?)?.trim();
                       final status =
                           (data[FS_KEY_STATUS] as String?) ?? 'active';
+                      final minBuyInValue = data[FS_KEY_GAME_MIN_BUY_IN];
+                      final maxPlayersValue = data[FS_KEY_GAME_MAX_PLAYERS];
+
+                      final details = <String>['Status: $status'];
+                      if (minBuyInValue is num) {
+                        details.add(
+                          'Min buy-in: \$${minBuyInValue.toStringAsFixed(2)}',
+                        );
+                      }
+                      if (maxPlayersValue is num) {
+                        final seats = maxPlayersValue is int
+                            ? maxPlayersValue
+                            : maxPlayersValue.toInt();
+                        details.add('Seats: $seats');
+                      }
+
+                      final subtitle = details.isEmpty
+                          ? null
+                          : details.join(' • ');
+
                       return Card(
                         child: ListTile(
-                          title: Text('Game ${doc.id}'),
-                          subtitle: Text('Status: $status'),
+                          title: Text(
+                            (title != null && title.isNotEmpty)
+                                ? title
+                                : 'Game ${doc.id}',
+                          ),
+                          subtitle: subtitle == null ? null : Text(subtitle),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () async {
-                            
                             ref.read(playerHandProvider.notifier).reset();
                             final userProfile = ref.read(providerUserProfile);
                             await DbGames.addPlayerToGame(
