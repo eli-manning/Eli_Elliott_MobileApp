@@ -79,6 +79,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   // Listeners
   StreamSubscription<QuerySnapshot>? _roundListener;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _gameListener;
 
   ////////////////////////////////////////////////////////////////
   // Lifecycle
@@ -95,6 +96,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   @override
   void dispose() {
     _roundListener?.cancel();
+    _gameListener?.cancel();
     super.dispose();
   }
 
@@ -106,6 +108,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     if (initialId != null && initialId.isNotEmpty) {
       _activeGameId = initialId;
       _listenToRound(initialId);
+      _listenToGame(initialId);
       await _loadGameOwner(initialId);
     }
   }
@@ -134,6 +137,25 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       // Owner data is best-effort; ignore failures.
       return _gameOwnerId;
     }
+  }
+
+  void _listenToGame(String gameId) {
+    _gameListener?.cancel();
+    final docRef =
+        FirebaseFirestore.instance.collection(FS_COL_GAMES).doc(gameId);
+    _gameListener = docRef.snapshots().listen((snapshot) {
+      final data = snapshot.data();
+      if (data == null) return;
+      final ownerId = data[FS_KEY_OWNER] as String?;
+      if (ownerId == null) return;
+      if (!mounted) {
+        _gameOwnerId = ownerId;
+        return;
+      }
+      if (_gameOwnerId != ownerId) {
+        setState(() => _gameOwnerId = ownerId);
+      }
+    });
   }
 
   ////////////////////////////////////////////////////////////////
@@ -429,6 +451,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         final createdGameId = await DbGames.createGame(profile: profile);
         _roundListener?.cancel();
         _listenToRound(createdGameId);
+        _listenToGame(createdGameId);
         if (mounted) {
           setState(() {
             _activeGameId = createdGameId;
@@ -749,6 +772,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final showPlayButton =
         _activeGameId == null ||
         (_gameOwnerId != null && _gameOwnerId == profile.uid);
+    final isOwner = _activeGameId != null && _gameOwnerId == profile.uid;
 
     return WillPopScope(
       onWillPop: _confirmExit,
@@ -789,10 +813,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           ),
           title: Text(_stageToDisplay(_gameStage)),
           actions: [
-            IconButton(
-              onPressed: _editGame,
-              icon: const Icon(Icons.settings),
-            ),
+            if (isOwner)
+              IconButton(
+                onPressed: _editGame,
+                icon: const Icon(Icons.settings),
+              ),
           ],
         ),
         body: Padding(
