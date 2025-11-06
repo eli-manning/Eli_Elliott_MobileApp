@@ -21,6 +21,17 @@ class DbGames {
   static CollectionReference<Map<String, dynamic>> get _games =>
       _db.collection(FS_COL_GAMES);
 
+  // helper method to check if game with game name exists
+  static Future<bool> gameNameExists(String name) async {
+    final querySnapshot = await _games
+        .where(FS_KEY_GAME_NAME, isEqualTo: name)
+        .limit(1)
+        .get();
+    return querySnapshot.docs.isNotEmpty;
+  }
+
+
+
   /// Creates a game document in Firestore and returns the new id.
   static Future<String> createGame({
     required ProviderUserProfile profile,

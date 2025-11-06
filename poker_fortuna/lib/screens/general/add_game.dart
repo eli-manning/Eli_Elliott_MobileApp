@@ -79,6 +79,15 @@ class _AddGameState extends ConsumerState<AddGame> {
       );
       return;
     }
+    //if game name already taken, give error message, no helper function
+    if(await DbGames.gameNameExists(_gameName)){
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Game name is already taken. Please choose another name.'),
+        ),
+      );
+      return;
+    }
 
     setState(() {
       _isSaving = true;
