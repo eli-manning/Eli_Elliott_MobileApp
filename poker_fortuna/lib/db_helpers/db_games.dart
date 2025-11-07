@@ -149,6 +149,9 @@ class DbGames {
     required String stage,
     required List<Map<String, dynamic>> players,
     required List<Map<String, dynamic>> tableCards,
+    required int dealerIndex,
+    required int smallBlindIndex, 
+    required int bigBlindIndex,
   }) async {
     final rounds = _games.doc(gameId).collection(FS_SUBCOL_ROUNDS);
     final docRef = await rounds.add({
@@ -157,6 +160,9 @@ class DbGames {
       FS_KEY_PLAYERS: players,
       FS_KEY_TABLE_CARDS: tableCards,
       FS_KEY_CREATED_AT: FieldValue.serverTimestamp(),
+      FS_KEY_DEALER_INDEX: dealerIndex,
+      FS_KEY_SMALL_BLIND_INDEX: smallBlindIndex,
+      FS_KEY_BIG_BLIND_INDEX: bigBlindIndex,
     });
     return docRef.id;
   }
