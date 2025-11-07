@@ -13,6 +13,7 @@
 import 'dart:io';
 
 // Flutter external package imports
+import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/material.dart';
 
@@ -118,15 +119,17 @@ class ProviderUserProfile extends ChangeNotifier {
     _providerAuth = providerAuth;
     providerAuth.isSigningOut = false;
 
-    // Ensure the proper permissions are granted
-    var status = await Permission.microphone.status;
-    if (!status.isGranted) {
-      await Permission.microphone.request();
-    }
+    // Permissions are only relevant on mobile/desktop targets.
+    if (!kIsWeb) {
+      var status = await Permission.microphone.status;
+      if (!status.isGranted) {
+        await Permission.microphone.request();
+      }
 
-    status = await Permission.storage.status;
-    if (!status.isGranted) {
-      await Permission.storage.request();
+      status = await Permission.storage.status;
+      if (!status.isGranted) {
+        await Permission.storage.request();
+      }
     }
   }
 
