@@ -66,10 +66,10 @@ class DbGames {
       payload[FS_KEY_GAME_MAX_PLAYERS] = maxPlayers;
     }
     if (smallBlind != null) {
-      payload[FS_KEY_GAME_SMALL_BLIND] = smallBlind;
+      payload[FS_KEY_GAME_SMALL_BLIND_AMOUNT] = smallBlind;
     }
     if (bigBlind != null) {
-      payload[FS_KEY_GAME_BIG_BLIND] = bigBlind;
+      payload[FS_KEY_GAME_BIG_BLIND_AMOUNT] = bigBlind;
     }
     payload[FS_KEY_GAME_ALLOW_REBUYS] = allowRebuys;
     if (notes != null && notes.trim().isNotEmpty) {
@@ -257,8 +257,8 @@ class DbGames {
       FS_KEY_GAME_NAME: name.trim(),
       FS_KEY_GAME_MIN_BUY_IN: minBuyIn,
       FS_KEY_GAME_MAX_PLAYERS: maxPlayers,
-      FS_KEY_GAME_SMALL_BLIND: smallBlind,
-      FS_KEY_GAME_BIG_BLIND: bigBlind,
+      FS_KEY_GAME_SMALL_BLIND_AMOUNT: smallBlind,
+      FS_KEY_GAME_BIG_BLIND_AMOUNT: bigBlind,
       FS_KEY_GAME_ALLOW_REBUYS: allowRebuys,
     };
 
