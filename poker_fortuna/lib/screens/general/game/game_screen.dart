@@ -107,47 +107,47 @@ class GameScreen extends ConsumerWidget {
                     ? state.playersWithRoles
                     : state.currentRoundPlayersMeta,
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Deck has ${deck.length} cards remaining',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              RoleChip(playerData: me.isEmpty ? null : me),
-              const SizedBox(height: 6),
-              Text(
-                'Current stage: $stageDisplay',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              if (state.activeGameId != null) ...[
-                const SizedBox(height: 6),
-                _KeyValueText(label: 'Active game', value: state.activeGameId!),
-                _KeyValueText(
-                  label: 'Next round #',
-                  value: '${state.nextRoundNumber}',
-                ),
-              ],
-              if (state.lastSavedRoundId != null) ...[
-                const SizedBox(height: 6),
-                _KeyValueText(
-                  label: 'Last saved round id',
-                  value: state.lastSavedRoundId!,
-                ),
-              ],
-              const SizedBox(height: 12),
+              // const SizedBox(height: 8),
+              // Text(
+              //   'Deck has ${deck.length} cards remaining',
+              //   style: Theme.of(context).textTheme.titleMedium,
+              // ),
+              // const SizedBox(height: 8),
+              // Text(
+              //   'Current stage: $stageDisplay',
+              //   style: Theme.of(context).textTheme.bodyMedium,
+              // ),
+              // if (state.activeGameId != null) ...[
+              //   const SizedBox(height: 6),
+              //   _KeyValueText(label: 'Active game', value: state.activeGameId!),
+              //   _KeyValueText(
+              //     label: 'Next round #',
+              //     value: '${state.nextRoundNumber}',
+              //   ),
+              // ],
+              // if (state.lastSavedRoundId != null) ...[
+              //   const SizedBox(height: 6),
+              //   _KeyValueText(
+              //     label: 'Last saved round id',
+              //     value: state.lastSavedRoundId!,
+              //   ),
+              // ],
+              const Spacer(),
               CardsSection(
                 title: 'Table cards (${table.length}):',
                 cards: table,
                 faceDownLimit: state.revealedTableCards,
               ),
-              const SizedBox(height: 12),
+              const Spacer(),
               CardsSection(
                 title: 'Current hand (${hand.length}):',
                 cards: hand,
               ),
+              const SizedBox(height: 60),
             ],
           ),
         ),
+        bottomNavigationBar: RoleChip(playerData: me.isEmpty ? null : me),
       ),
     );
   }
