@@ -67,8 +67,8 @@ class _GameEditScreenState extends ConsumerState<GameEditScreen> {
       final notes = (data[FS_KEY_GAME_NOTES] as String?) ?? '';
       final minBuyIn = (data[FS_KEY_GAME_MIN_BUY_IN] as num?)?.toDouble();
       final maxPlayers = (data[FS_KEY_GAME_MAX_PLAYERS] as num?)?.toInt();
-      final smallBlind = (data[FS_KEY_GAME_SMALL_BLIND] as num?)?.toDouble();
-      final bigBlind = (data[FS_KEY_GAME_BIG_BLIND] as num?)?.toDouble();
+      final smallBlind = (data[FS_KEY_GAME_SMALL_BLIND_AMOUNT] as num?)?.toDouble();
+      final bigBlind = (data[FS_KEY_GAME_BIG_BLIND_AMOUNT] as num?)?.toDouble();
       final allowRebuys =
           (data[FS_KEY_GAME_ALLOW_REBUYS] as bool?) ?? _allowRebuys;
 
