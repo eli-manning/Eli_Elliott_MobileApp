@@ -26,16 +26,16 @@ class PlayersHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        const Icon(Icons.people_alt_outlined),
-        const SizedBox(width: 8),
+        // const Icon(Icons.people_alt_outlined),
+        // const SizedBox(width: 8),
         Expanded(
           child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+            scrollDirection: Axis.vertical,
+            child: Column(
               children: [
                 for (final player in deduped)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
                     child: _PlayerBadge(data: player),
                   ),
               ],
