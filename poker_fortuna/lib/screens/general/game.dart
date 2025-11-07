@@ -67,6 +67,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   String? _gameOwnerId;
   String? _currentRoundId;
   GameStage _gameStage = GameStage.pregame;
+  List<Map<String, dynamic>> _playersWithRoles = [];
 
   // Persistence helpers
   int _nextRoundNumber = 1;
@@ -518,6 +519,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
       final stageString = _stageToString(_gameStage);
 
+      final activePlayers = await _loadActivePlayers(profile);
+      final numPlayers = activePlayers.length;
+
+      final dealerIndex = (_nextRoundNumber - 1) % numPlayers;
+      final smallBlindIndex = numPlayers >= 2
+          ? (_nextRoundNumber) % numPlayers
+          : -1;
+      final bigBlindIndex = numPlayers >= 3
+          ? (_nextRoundNumber + 1) % numPlayers
+          : -1;
+
       if (createNewRound || _currentRoundId == null) {
         final roundId = await DbGames.addRound(
           gameId: gameId,
@@ -525,6 +537,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           stage: stageString,
           players: playersPayload,
           tableCards: tablePayload,
+          dealerIndex: dealerIndex,
+          smallBlindIndex: smallBlindIndex,
+          bigBlindIndex: bigBlindIndex,
         );
         setState(() {
           _currentRoundId = roundId;
@@ -640,7 +655,27 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         ..clear()
         ..addAll(roundHands);
 
+      final dealerIndex = data[FS_KEY_DEALER_INDEX] ?? -1;
+      final smallBlindIndex = data[FS_KEY_SMALL_BLIND_INDEX] ?? -1;
+      final bigBlindIndex = data[FS_KEY_BIG_BLIND_INDEX] ?? -1;
+
+      final players = List<Map<String, dynamic>>.from(
+        data[FS_KEY_PLAYERS] ?? [],
+      );
+
+      for (int i = 0; i < players.length; i++) {
+        String role = '';
+        if (i == dealerIndex)
+          role = 'Dealer';
+        else if (i == smallBlindIndex)
+          role = 'Small Blind';
+        else if (i == bigBlindIndex)
+          role = 'Big Blind';
+        players[i][FS_KEY_ROLE] = role;
+      }
+
       setState(() {
+        _playersWithRoles = players;
         _gameStage = _stringToStage(data[FS_KEY_ROUND_STAGE]);
         _revealedTableCards = revealedCount;
         _currentRoundId = doc.id;
@@ -829,6 +864,51 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               Text(
                 'Deck has ${deck.length} cards remaining',
                 style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Builder(
+                builder: (context) {
+                  final uid = ref.read(providerUserProfile).uid;
+                  if (_playersWithRoles.isEmpty) {
+                    return const Text('No roles set');
+                  }
+
+                  final me = _playersWithRoles.firstWhere(
+                    (p) => p[FS_KEY_PLAYER_USER_ID] == uid,
+                    orElse: () => {},
+                  );
+
+                  if (me.isEmpty) {
+                    return const Text('You are not part of this game.');
+                  }
+
+                  final name = me[FS_KEY_PLAYER_DISPLAY_NAME] ?? 'You';
+                  final role = me[FS_KEY_ROLE] ?? 'Player';
+
+                  Color roleColor;
+                  switch (role) {
+                    case 'Dealer':
+                      roleColor = Colors.amber;
+                      break;
+                    case 'Small Blind':
+                      roleColor = Colors.blue;
+                      break;
+                    case 'Big Blind':
+                      roleColor = Colors.red;
+                      break;
+                    default:
+                      roleColor = Colors.grey;
+                  }
+
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8.0),
+                    child: Chip(
+                      label: Text('$name ($role)'),
+                      backgroundColor: roleColor.withOpacity(0.15),
+                      side: BorderSide(color: roleColor),
+                      labelStyle: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 6),
               Text(
