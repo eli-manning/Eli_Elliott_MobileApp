@@ -19,6 +19,15 @@ class PokerCard {
   String toString() {
     return '$rank of $suit';
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is PokerCard && suit == other.suit && rank == other.rank;
+  }
+
+  @override
+  int get hashCode => Object.hash(suit, rank);
 }
 enum Suit {
   hearts,
