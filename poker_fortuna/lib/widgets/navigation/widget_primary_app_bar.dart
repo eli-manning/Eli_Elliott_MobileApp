@@ -17,7 +17,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 // App relative file imports
-import '../../util/message_display/snackbar.dart';
 import '../../theme/colors.dart';
 
 class WidgetPrimaryAppBar extends ConsumerStatefulWidget implements PreferredSizeWidget {

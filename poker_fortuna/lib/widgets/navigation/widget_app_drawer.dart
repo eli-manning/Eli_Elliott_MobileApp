@@ -14,7 +14,6 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 
 // App relative file imports
-import '../../widgets/navigation/widget_primary_scaffold.dart';
 import '../../screens/settings/screen_profile_edit.dart';
 import '../../providers/provider_user_profile.dart';
 import '../../screens/settings/screen_settings.dart';

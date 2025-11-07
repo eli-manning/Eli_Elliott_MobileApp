@@ -19,7 +19,6 @@ import 'package:csc322_starter_app/widgets/navigation/widget_primary_app_bar.dar
 import '../../providers/provider_user_profile.dart';
 import '../../util/message_display/popup_dialogue.dart';
 import '../../util/message_display/snackbar.dart';
-import '../../util/logging/app_logger.dart';
 import '../../main.dart';
 
 //////////////////////////////////////////////////////////////////

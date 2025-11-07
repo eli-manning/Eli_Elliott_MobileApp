@@ -1,0 +1,166 @@
+import 'package:csc322_starter_app/db_helpers/firestore_keys.dart';
+import 'package:csc322_starter_app/main.dart';
+import 'package:csc322_starter_app/providers/available_cards.dart';
+import 'package:csc322_starter_app/providers/player_hand.dart';
+import 'package:csc322_starter_app/providers/table_cards.dart';
+import 'package:csc322_starter_app/screens/general/active_games.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:go_router/go_router.dart';
+
+import 'controllers/game_controller.dart';
+import 'models/game_stage.dart';
+import 'widgets/cards_section.dart';
+import 'widgets/players_header.dart';
+import 'widgets/role_chip.dart';
+
+class GameScreen extends ConsumerWidget {
+  const GameScreen({super.key, this.initialGameId});
+
+  final String? initialGameId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(gameControllerProvider(initialGameId));
+    final controller = ref.read(gameControllerProvider(initialGameId).notifier);
+
+    final deck = ref.watch(cardsProvider);
+    final hand = ref.watch(playerHandProvider);
+    final table = ref.watch(tableCardProvider);
+    final profile = ref.watch(providerUserProfile);
+
+    final uid = profile.uid;
+    final me = state.playersWithRoles.firstWhere(
+      (p) => p[FS_KEY_PLAYER_USER_ID] == uid,
+      orElse: () => {},
+    );
+    final role = me[FS_KEY_ROLE] ?? 'Player';
+    final showPlayButton =
+        role == 'Dealer' ||
+        role == 'Dealer / Small Blind' ||
+        state.gameOwnerId == profile.uid;
+    final stageDisplay = gameStageToDisplay(state.stage);
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final shouldLeave = await controller.confirmExit(context);
+        if (shouldLeave) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        floatingActionButton: showPlayButton
+            ? FloatingActionButton(
+                shape: ShapeBorder.lerp(
+                  const CircleBorder(),
+                  const StadiumBorder(),
+                  0.5,
+                ),
+                onPressed: state.isSavingRound
+                    ? null
+                    : () => controller.handlePlayPressed(context),
+                splashColor: Theme.of(context).primaryColor,
+                child: state.isSavingRound
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(FontAwesomeIcons.play),
+              )
+            : null,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const BackButtonIcon(),
+            onPressed: () async {
+              final ok = await controller.confirmExit(context);
+              if (!ok) return;
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(ActiveGamesScreen.routeName);
+              }
+            },
+          ),
+          title: Text(stageDisplay),
+          actions: [
+            if (state.gameOwnerId == profile.uid)
+              IconButton(
+                onPressed: () => controller.editGame(context),
+                icon: const Icon(Icons.settings),
+              ),
+          ],
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PlayersHeader(
+                players: state.playersWithRoles.isNotEmpty
+                    ? state.playersWithRoles
+                    : state.currentRoundPlayersMeta,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Deck has ${deck.length} cards remaining',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              RoleChip(playerData: me.isEmpty ? null : me),
+              const SizedBox(height: 6),
+              Text(
+                'Current stage: $stageDisplay',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              if (state.activeGameId != null) ...[
+                const SizedBox(height: 6),
+                _KeyValueText(label: 'Active game', value: state.activeGameId!),
+                _KeyValueText(
+                  label: 'Next round #',
+                  value: '${state.nextRoundNumber}',
+                ),
+              ],
+              if (state.lastSavedRoundId != null) ...[
+                const SizedBox(height: 6),
+                _KeyValueText(
+                  label: 'Last saved round id',
+                  value: state.lastSavedRoundId!,
+                ),
+              ],
+              const SizedBox(height: 12),
+              CardsSection(
+                title: 'Table cards (${table.length}):',
+                cards: table,
+                faceDownLimit: state.revealedTableCards,
+              ),
+              const SizedBox(height: 12),
+              CardsSection(
+                title: 'Current hand (${hand.length}):',
+                cards: hand,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KeyValueText extends StatelessWidget {
+  const _KeyValueText({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text('$label: $value', style: Theme.of(context).textTheme.bodySmall);
+  }
+}
