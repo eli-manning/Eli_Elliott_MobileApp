@@ -12,6 +12,10 @@ class AvailableCards extends StateNotifier<List<PokerCard>> {
   void resetDeck() {
     state = List<PokerCard>.from(startingCards);
   }
+
+  void replaceWith(List<PokerCard> cards) {
+    state = List<PokerCard>.from(cards);
+  }
 }
 
 final cardsProvider = StateNotifierProvider<AvailableCards, List<PokerCard>>(

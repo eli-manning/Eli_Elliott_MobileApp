@@ -15,6 +15,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 // Packages
+import 'package:csc322_starter_app/data/initial_cards.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -254,10 +255,52 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     }
   }
 
+  List<Map<String, dynamic>> _orderPlayersForRound(
+    List<Map<String, dynamic>> players,
+  ) {
+    if (players.length <= 1) {
+      return List<Map<String, dynamic>>.from(players);
+    }
+
+    final lastOrder = _playersWithRoles
+        .map(
+          (p) => (p[FS_KEY_PLAYER_USER_ID] as String?) ?? '',
+        )
+        .where((uid) => uid.isNotEmpty)
+        .toList();
+
+    final ordered = List<Map<String, dynamic>>.from(players);
+    ordered.sort((a, b) {
+      final uidA = (a[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
+      final uidB = (b[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
+
+      if (lastOrder.isNotEmpty) {
+        final idxA = lastOrder.indexOf(uidA);
+        final idxB = lastOrder.indexOf(uidB);
+        if (idxA != idxB) {
+          if (idxA == -1) return 1;
+          if (idxB == -1) return -1;
+          return idxA.compareTo(idxB);
+        }
+      }
+
+      final nameA =
+          ((a[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '').toLowerCase();
+      final nameB =
+          ((b[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '').toLowerCase();
+      final nameCompare = nameA.compareTo(nameB);
+      if (nameCompare != 0) return nameCompare;
+      return uidA.compareTo(uidB);
+    });
+
+    return ordered;
+  }
+
   // Start a fresh round: deal to all active players (2 each) + draw 5 table cards locally.
   Future<bool> _startNewRound(ProviderUserProfile profile) async {
     final activePlayers = await _loadActivePlayers(profile);
-    final cardsNeeded = activePlayers.length * 2 + 5;
+    final orderedPlayers = _orderPlayersForRound(activePlayers);
+    final cardsNeeded = orderedPlayers.length * 2 + 5;
 
     var deckCount = ref.read(cardsProvider).length;
     if (deckCount < cardsNeeded) {
@@ -279,7 +322,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     }
 
     _clear();
-    _currentRoundPlayersMeta = List<Map<String, dynamic>>.from(activePlayers);
+    _currentRoundPlayersMeta = List<Map<String, dynamic>>.from(orderedPlayers);
     _currentRoundHands.clear();
 
     // 2 cards each
@@ -519,15 +562,34 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
       final stageString = _stageToString(_gameStage);
 
-      final activePlayers = await _loadActivePlayers(profile);
-      final numPlayers = activePlayers.length;
+      final numPlayers = playersPayload.length;
+      if (numPlayers == 0) {
+        Snackbar.show(
+          SnackbarDisplayType.SB_ERROR,
+          'Cannot assign roles without players.',
+          context,
+        );
+        return;
+      }
 
-      final dealerIndex = (_nextRoundNumber - 1) % numPlayers;
+      final bool updatingExistingRound =
+          !createNewRound && _currentRoundId != null && _nextRoundNumber > 1;
+      final int effectiveRoundNumber =
+          updatingExistingRound ? _nextRoundNumber - 1 : _nextRoundNumber;
+
+      final dealerIndex = (effectiveRoundNumber - 1) % numPlayers;
+      final bool twoPlayerTable = numPlayers == 2;
       final smallBlindIndex = numPlayers >= 2
-          ? (_nextRoundNumber) % numPlayers
+          ? (twoPlayerTable
+              ? dealerIndex
+              : (effectiveRoundNumber) % numPlayers)
           : -1;
-      final bigBlindIndex = numPlayers >= 3
-          ? (_nextRoundNumber + 1) % numPlayers
+      final bigBlindIndex = numPlayers >= 2
+          ? (twoPlayerTable
+              ? (dealerIndex + 1) % numPlayers
+              : numPlayers >= 3
+                  ? (effectiveRoundNumber + 1) % numPlayers
+                  : (effectiveRoundNumber) % numPlayers)
           : -1;
 
       if (createNewRound || _currentRoundId == null) {
@@ -593,6 +655,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
       final doc = snapshot.docs.first;
       final data = doc.data();
+      final roundNumber = (data[FS_KEY_ROUND_NUMBER] as num?)?.toInt() ?? 0;
 
       // Table cards
       final rawCards = (data[FS_KEY_TABLE_CARDS] as List?) ?? [];
@@ -651,6 +714,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         ref.read(playerHandProvider.notifier).replaceWith(myCards);
       }
 
+      final usedCards = <PokerCard>{};
+      usedCards.addAll(tableCards);
+      for (final cards in roundHands.values) {
+        usedCards.addAll(cards);
+      }
+
+      final remainingDeck = startingCards
+          .where((card) => !usedCards.contains(card))
+          .toList();
+      ref.read(cardsProvider.notifier).replaceWith(remainingDeck);
+
       _currentRoundHands
         ..clear()
         ..addAll(roundHands);
@@ -664,13 +738,21 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       );
 
       for (int i = 0; i < players.length; i++) {
+        final isDealer = i == dealerIndex;
+        final isSmallBlind = i == smallBlindIndex;
+        final isBigBlind = i == bigBlindIndex;
+
         String role = '';
-        if (i == dealerIndex)
+        if (isDealer && isSmallBlind) {
+          role = 'Dealer / Small Blind';
+        } else if (isDealer) {
           role = 'Dealer';
-        else if (i == smallBlindIndex)
+        } else if (isSmallBlind) {
           role = 'Small Blind';
-        else if (i == bigBlindIndex)
+        } else if (isBigBlind) {
           role = 'Big Blind';
+        }
+
         players[i][FS_KEY_ROLE] = role;
       }
 
@@ -681,6 +763,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         _currentRoundId = doc.id;
         _currentRoundPlayersMeta = meta;
         _hasDealt = roundHands.isNotEmpty;
+        _nextRoundNumber = max(roundNumber + 1, 1);
       });
     });
   }
@@ -800,9 +883,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final table = ref.watch(tableCardProvider);
     final profile = ref.watch(providerUserProfile);
     // final activePlayers = _loadActivePlayers(profile);
-    final showPlayButton =
-        _activeGameId == null ||
-        (_gameOwnerId != null && _gameOwnerId == profile.uid);
+    //show play button for dealer only
+    final uid = ref.read(providerUserProfile).uid;
+    final me = _playersWithRoles.firstWhere(
+      (p) => p[FS_KEY_PLAYER_USER_ID] == uid,
+      orElse: () => {},
+    );
+    final role = me[FS_KEY_ROLE] ?? 'Player';
+    final showPlayButton = (role == 'Dealer') || (_gameOwnerId == profile.uid) || (role == 'Dealer / Small Blind');
     final isOwner = _activeGameId != null && _gameOwnerId == profile.uid;
 
     return WillPopScope(
@@ -867,19 +955,19 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               ),
               Builder(
                 builder: (context) {
-                  final uid = ref.read(providerUserProfile).uid;
-                  if (_playersWithRoles.isEmpty) {
-                    return const Text('No roles set');
-                  }
+                  // final uid = ref.read(providerUserProfile).uid;
+                  // if (_playersWithRoles.isEmpty) {
+                  //   return const Text('No roles set');
+                  // }
 
-                  final me = _playersWithRoles.firstWhere(
-                    (p) => p[FS_KEY_PLAYER_USER_ID] == uid,
-                    orElse: () => {},
-                  );
+                  // final me = _playersWithRoles.firstWhere(
+                  //   (p) => p[FS_KEY_PLAYER_USER_ID] == uid,
+                  //   orElse: () => {},
+                  // );
 
-                  if (me.isEmpty) {
-                    return const Text('You are not part of this game.');
-                  }
+                  // if (me.isEmpty) {
+                  //   return const Text('You are not part of this game.');
+                  // }
 
                   final name = me[FS_KEY_PLAYER_DISPLAY_NAME] ?? 'You';
                   final role = me[FS_KEY_ROLE] ?? 'Player';
