@@ -11,8 +11,6 @@
 // Dart imports
 
 // Flutter external package imports
-import 'package:csc322_starter_app/screens/general/game.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter/cupertino.dart';
@@ -23,7 +21,6 @@ import '../../screens/general/screen_alternate.dart';
 import '../../screens/general/active_games.dart';
 import 'widget_primary_app_bar.dart';
 import 'widget_app_drawer.dart';
-import '../../main.dart';
 
 //////////////////////////////////////////////////////////////////////////
 // Localized provider for the current tab index
@@ -87,25 +84,25 @@ class _WidgetPrimaryScaffoldState extends ConsumerState<WidgetPrimaryScaffold> {
   ////////////////////////////////////////////////////////////////
   // Describes menu options for the chat screen
   ////////////////////////////////////////////////////////////////
-  List<PopupMenuEntry<String>> _getMenu() {
-    return <PopupMenuEntry<String>>[
-      //////////////////////////////////////////////////////////
-      // Edit-style options
-      //////////////////////////////////////////////////////////
-      PopupMenuItem(
-        child: Row(children: [Icon(Icons.share, size: 25), SizedBox(width: 10), Text("Share")]),
-        value: "Share",
-      ),
-      PopupMenuItem(
-        child: Row(children: [Icon(Icons.edit, size: 25), SizedBox(width: 10), Text("Rename")]),
-        value: "Rename",
-      ),
-      PopupMenuItem(
-        child: Row(children: [Icon(Icons.delete, size: 25), SizedBox(width: 10), Text("Delete")]),
-        value: "Delete",
-      ),
-    ];
-  }
+  // List<PopupMenuEntry<String>> _getMenu() {
+  //   return <PopupMenuEntry<String>>[
+  //     //////////////////////////////////////////////////////////
+  //     // Edit-style options
+  //     //////////////////////////////////////////////////////////
+  //     PopupMenuItem(
+  //       child: Row(children: [Icon(Icons.share, size: 25), SizedBox(width: 10), Text("Share")]),
+  //       value: "Share",
+  //     ),
+  //     PopupMenuItem(
+  //       child: Row(children: [Icon(Icons.edit, size: 25), SizedBox(width: 10), Text("Rename")]),
+  //       value: "Rename",
+  //     ),
+  //     PopupMenuItem(
+  //       child: Row(children: [Icon(Icons.delete, size: 25), SizedBox(width: 10), Text("Delete")]),
+  //       value: "Delete",
+  //     ),
+  //   ];
+  // }
 
   ////////////////////////////////////////////////////////////////
   // Takes in the current tab index and returns the appropriate

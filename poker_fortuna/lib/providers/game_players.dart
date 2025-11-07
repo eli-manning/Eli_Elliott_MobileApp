@@ -1,4 +1,3 @@
-import 'package:csc322_starter_app/models/user_profile.dart';
 import 'package:csc322_starter_app/providers/provider_user_profile.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
