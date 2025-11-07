@@ -1,4 +1,6 @@
-# Flutter & Dart
+########################################
+# Flutter & Dart (global)
+########################################
 .dart_tool/
 .packages
 .flutter-plugins
@@ -6,9 +8,21 @@
 .generated/
 pubspec.lock
 
-# Build outputs
-build/
-**/build/
+########################################
+# Build outputs (global ignore)
+########################################
+/build/
+**/build/**
+
+# --- Re-include ONLY poker_fortuna web build (order matters) ---
+!/poker_fortuna/
+!/poker_fortuna/build/
+!/poker_fortuna/build/web/
+!/poker_fortuna/build/web/**
+
+########################################
+# Platform-specific build outputs
+########################################
 **/ios/Flutter/App.framework
 **/ios/Flutter/Flutter.framework
 **/ios/Flutter/Flutter.podspec
@@ -26,23 +40,12 @@ build/
 **/android/app/profile/
 **/android/app/release/
 
-# Firebase
+########################################
+# Firebase / Secrets
+########################################
 google-services.json
 GoogleService-Info.plist
 firebase.json
-
-# IntelliJ / Android Studio / VSCode
-.idea/
-.vscode/
-*.iml
-
-# macOS
-.DS_Store
-
-# Logs
-*.log
-
-# Environment / Secrets
 .env
 *.env
 *.key
@@ -53,16 +56,34 @@ firebase.json
 *.cer
 *.mobileprovision
 
+########################################
+# IDE / Editor files
+########################################
+.idea/
+.vscode/
+*.iml
+
+########################################
+# OS junk / Logs
+########################################
+.DS_Store
+*.log
+
+########################################
 # Tests / Coverage
+########################################
 coverage/
 test_output/
 
-# Web build
+########################################
+# Web project (source artifacts)
+########################################
 web/.dart_tool/
-web/build/
 web/.firebase/
 web/.flutter-plugins-dependencies
 
-# Other generated folders
+########################################
+# Misc generated / temporary
+########################################
 metadata/
 analysis_options.yaml
