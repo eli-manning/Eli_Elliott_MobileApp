@@ -39,4 +39,13 @@ const String FS_KEY_GAME_BIG_BLIND_AMOUNT = 'big_blind_amount';
 const String FS_KEY_GAME_ALLOW_REBUYS = 'allow_rebuys';
 const String FS_KEY_GAME_NOTES = 'notes';
 const String FS_KEY_CHIPS = 'chips';
+
+// NEED TO BE IMPLEMENTED FOR USAGE
+const String FS_KEY_IS_TURN = 'is_turn';
+const String FS_KEY_GAME_BIG_BLIND_PLAYER_ID = 'big_blind_player_id';
+const String FS_KEY_GAME_SMALL_BLIND_PLAYER_ID = 'small_blind_player_id';
+const String FS_KEY_GAME_CURRENT_TURN_PLAYER_ID = 'current_turn_player_id';
+const String FS_KEY_GAME_POT_AMOUNT = 'pot_amount';
+const String FS_KEY_BET_AMOUNT = 'bet_amount';
+const String FS_KEY_LAST_ACTION = 'last_action';
 const String FS_KEY_ROLE = 'role';
