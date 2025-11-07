@@ -16,33 +16,18 @@ class PlayersHeader extends StatelessWidget {
         children: [
           Icon(Icons.people_outline),
           SizedBox(width: 8),
-          Expanded(
-            child: Text('No active players yet.'),
-          ),
+          Expanded(child: Text('No active players yet.')),
         ],
       );
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // const Icon(Icons.people_alt_outlined),
-        // const SizedBox(width: 8),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.vertical,
-            child: Column(
-              children: [
-                for (final player in deduped)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
-                    child: _PlayerBadge(data: player),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
+    return Center(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [for (final player in deduped) _PlayerBadge(data: player)],
+      ),
     );
   }
 
@@ -101,17 +86,15 @@ class _PlayerBadge extends StatelessWidget {
             children: [
               Text(
                 displayName,
-                style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               Text(role.isEmpty ? 'Active' : role, style: textTheme.bodySmall),
             ],
           ),
           const SizedBox(width: 8),
-          FaIcon(
-            _roleIcon(role),
-            size: 16,
-            color: color,
-          ),
+          FaIcon(_roleIcon(role), size: 16, color: color),
         ],
       ),
     );
