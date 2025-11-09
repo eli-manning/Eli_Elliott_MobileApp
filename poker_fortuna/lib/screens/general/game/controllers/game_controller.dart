@@ -22,13 +22,13 @@ import '../models/game_view_state.dart';
 
 final gameControllerProvider = StateNotifierProvider.autoDispose
     .family<GameController, GameViewState, String?>(
-  (ref, initialGameId) => GameController(ref, initialGameId: initialGameId),
-);
+      (ref, initialGameId) => GameController(ref, initialGameId: initialGameId),
+    );
 
 class GameController extends StateNotifier<GameViewState> {
   GameController(this._ref, {required this.initialGameId})
-      : _random = Random(),
-        super(GameViewState.initial()) {
+    : _random = Random(),
+      super(GameViewState.initial()) {
     _init();
   }
 
@@ -70,19 +70,15 @@ class GameController extends StateNotifier<GameViewState> {
       createNewRound = true;
     } else if (state.stage == GameStage.preflop) {
       state = state.copyWith(
-        revealedTableCards: state.revealedTableCards < 3 ? 3 : state.revealedTableCards,
+        revealedTableCards: state.revealedTableCards < 3
+            ? 3
+            : state.revealedTableCards,
         stage: GameStage.flop,
       );
     } else if (state.stage == GameStage.flop) {
-      state = state.copyWith(
-        revealedTableCards: 4,
-        stage: GameStage.turn,
-      );
+      state = state.copyWith(revealedTableCards: 4, stage: GameStage.turn);
     } else if (state.stage == GameStage.turn) {
-      state = state.copyWith(
-        revealedTableCards: 5,
-        stage: GameStage.river,
-      );
+      state = state.copyWith(revealedTableCards: 5, stage: GameStage.river);
     }
 
     await _persistRound(
@@ -148,14 +144,19 @@ class GameController extends StateNotifier<GameViewState> {
 
     final profile = _profile;
     final isOwner = state.gameOwnerId == profile.uid;
-    final players = await _loadActivePlayers(profile: profile, context: context);
+    final players = await _loadActivePlayers(
+      profile: profile,
+      context: context,
+    );
     final canLeave = !isOwner || players.length <= 1;
 
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Leave game?'),
-        content: const Text('Your current hand/round progress will be left as-is.'),
+        content: const Text(
+          'Your current hand/round progress will be left as-is.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -288,6 +289,7 @@ class GameController extends StateNotifier<GameViewState> {
       final dealerIndex = data[FS_KEY_DEALER_INDEX] ?? -1;
       final smallBlindIndex = data[FS_KEY_SMALL_BLIND_INDEX] ?? -1;
       final bigBlindIndex = data[FS_KEY_BIG_BLIND_INDEX] ?? -1;
+      final turnIndex = (data[FS_KEY_TURN_INDEX] as num?)?.toInt() ?? -1;
 
       final players = List<Map<String, dynamic>>.from(
         data[FS_KEY_PLAYERS] ?? [],
@@ -321,6 +323,7 @@ class GameController extends StateNotifier<GameViewState> {
         currentRoundHands: roundHands,
         hasDealt: roundHands.isNotEmpty,
         nextRoundNumber: roundNumber + 1,
+        currentTurnIndex: turnIndex,
       );
     });
   }
@@ -427,6 +430,7 @@ class GameController extends StateNotifier<GameViewState> {
       return fallback;
     }
   }
+
   List<Map<String, dynamic>> _orderPlayersForRound(
     List<Map<String, dynamic>> players,
   ) {
@@ -454,10 +458,10 @@ class GameController extends StateNotifier<GameViewState> {
         }
       }
 
-      final nameA =
-          ((a[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '').toLowerCase();
-      final nameB =
-          ((b[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '').toLowerCase();
+      final nameA = ((a[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '')
+          .toLowerCase();
+      final nameB = ((b[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '')
+          .toLowerCase();
       final nameCompare = nameA.compareTo(nameB);
       if (nameCompare != 0) return nameCompare;
       return uidA.compareTo(uidB);
@@ -470,8 +474,10 @@ class GameController extends StateNotifier<GameViewState> {
     BuildContext context,
     ProviderUserProfile profile,
   ) async {
-    final activePlayers =
-        await _loadActivePlayers(profile: profile, context: context);
+    final activePlayers = await _loadActivePlayers(
+      profile: profile,
+      context: context,
+    );
     final orderedPlayers = _orderPlayersForRound(activePlayers);
     final cardsNeeded = orderedPlayers.length * 2 + 5;
 
@@ -577,7 +583,9 @@ class GameController extends StateNotifier<GameViewState> {
         gameId = createdGameId;
       }
 
-      final roundHands = Map<String, List<PokerCard>>.from(state.currentRoundHands);
+      final roundHands = Map<String, List<PokerCard>>.from(
+        state.currentRoundHands,
+      );
       roundHands[profile.uid] = List<PokerCard>.from(playerCards);
 
       final hasProfileMeta = state.currentRoundPlayersMeta.any(
@@ -615,8 +623,9 @@ class GameController extends StateNotifier<GameViewState> {
         if (seen.contains(entry.key)) continue;
         playersPayload.add({
           FS_KEY_PLAYER_USER_ID: entry.key,
-          FS_KEY_PLAYER_DISPLAY_NAME:
-              entry.key == profile.uid ? profile.wholeName : '',
+          FS_KEY_PLAYER_DISPLAY_NAME: entry.key == profile.uid
+              ? profile.wholeName
+              : '',
           FS_KEY_PLAYER_CARDS: entry.value.map((c) => c.toJson()).toList(),
         });
       }
@@ -648,27 +657,28 @@ class GameController extends StateNotifier<GameViewState> {
       }
 
       final bool updatingExistingRound =
-          !createNewRound && state.currentRoundId != null && state.nextRoundNumber > 1;
-      final int effectiveRoundNumber =
-          updatingExistingRound ? state.nextRoundNumber - 1 : state.nextRoundNumber;
+          !createNewRound &&
+          state.currentRoundId != null &&
+          state.nextRoundNumber > 1;
+      final int effectiveRoundNumber = updatingExistingRound
+          ? state.nextRoundNumber - 1
+          : state.nextRoundNumber;
 
       final dealerIndex = (effectiveRoundNumber - 1) % numPlayers;
       final bool twoPlayerTable = numPlayers == 2;
       final smallBlindIndex = numPlayers >= 2
-          ? (twoPlayerTable
-              ? dealerIndex
-              : (effectiveRoundNumber) % numPlayers)
+          ? (twoPlayerTable ? dealerIndex : (effectiveRoundNumber) % numPlayers)
           : -1;
       final bigBlindIndex = numPlayers >= 2
           ? (twoPlayerTable
-              ? (dealerIndex + 1) % numPlayers
-              : numPlayers >= 3
-                  ? (effectiveRoundNumber + 1) % numPlayers
-                  : (effectiveRoundNumber) % numPlayers)
+                ? (dealerIndex + 1) % numPlayers
+                : numPlayers >= 3
+                ? (effectiveRoundNumber + 1) % numPlayers
+                : (effectiveRoundNumber) % numPlayers)
           : -1;
+      state = state.copyWith(currentTurnIndex: smallBlindIndex);
 
       final stageString = gameStageToKey(state.stage);
-
       if (createNewRound || state.currentRoundId == null) {
         final roundId = await DbGames.addRound(
           gameId: gameId,
@@ -697,6 +707,7 @@ class GameController extends StateNotifier<GameViewState> {
           stage: stageString,
           players: playersPayload,
           tableCards: tablePayload,
+          
         );
         state = state.copyWith(lastSavedRoundId: () => state.currentRoundId);
         Snackbar.show(
@@ -726,5 +737,24 @@ class GameController extends StateNotifier<GameViewState> {
     _roundListener?.cancel();
     _gameListener?.cancel();
     super.dispose();
+  }
+
+  void nextTurn() {
+    final players = state.currentRoundPlayersMeta;
+    if (players.isEmpty) return;
+    final gameId = state.activeGameId;
+    final roundId = state.currentRoundId;
+    if (gameId == null || roundId == null) return;
+
+    final currentIndex = state.currentTurnIndex;
+    final base = currentIndex >= 0 ? currentIndex : -1;
+    final nextIndex = (base + 1) % players.length;
+
+    state = state.copyWith(currentTurnIndex: nextIndex);
+    DbGames.nextPlayerTurn(
+      gameId: gameId,
+      roundId: roundId,
+      nextTurnIndex: nextIndex,
+    );
   }
 }

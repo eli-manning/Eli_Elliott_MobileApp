@@ -29,6 +29,13 @@ class GameScreen extends ConsumerWidget {
     final hand = ref.watch(playerHandProvider);
     final table = ref.watch(tableCardProvider);
     final profile = ref.watch(providerUserProfile);
+    final isMyTurn = state.currentRoundPlayersMeta.isNotEmpty &&
+        state.currentTurnIndex >= 0 &&
+        state.currentTurnIndex <
+            state.currentRoundPlayersMeta.length &&
+        state.currentRoundPlayersMeta[state.currentTurnIndex]
+                [FS_KEY_PLAYER_USER_ID] ==
+            profile.uid;
 
     final uid = profile.uid;
     final me = state.playersWithRoles.firstWhere(
@@ -106,6 +113,7 @@ class GameScreen extends ConsumerWidget {
                 players: state.playersWithRoles.isNotEmpty
                     ? state.playersWithRoles
                     : state.currentRoundPlayersMeta,
+                currentTurnIndex: state.currentTurnIndex,
               ),
               // const SizedBox(height: 8),
               // Text(
@@ -139,11 +147,30 @@ class GameScreen extends ConsumerWidget {
                 faceDownLimit: state.revealedTableCards,
               ),
               const Spacer(),
-              CardsSection(
-                title: 'Current hand (${hand.length}):',
-                cards: hand,
+              Center(
+                child: CardsSection(
+                  title: 'Current hand (${hand.length}):',
+                  cards: hand,
+                  playerHand: true,
+                ),
               ),
-              const SizedBox(height: 60),
+              // const SizedBox(height: 60),
+              // if its my turn, show a button to advance the turn
+              if(isMyTurn)
+                TextButton(
+                  onPressed: (){
+                    controller.nextTurn();
+                  },
+                  child: Text(
+                  'Next persons turn',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.green,
+                  ),
+                  )
+                ),
             ],
           ),
         ),

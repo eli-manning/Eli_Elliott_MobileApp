@@ -3,9 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class PlayersHeader extends StatelessWidget {
-  const PlayersHeader({required this.players, super.key});
+  const PlayersHeader({
+    required this.players,
+    super.key,
+    required this.currentTurnIndex,
+  });
 
   final List<Map<String, dynamic>> players;
+  final int? currentTurnIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +31,13 @@ class PlayersHeader extends StatelessWidget {
         alignment: WrapAlignment.center,
         spacing: 8,
         runSpacing: 8,
-        children: [for (final player in deduped) _PlayerBadge(data: player)],
+        children: [
+          for (int i = 0; i < deduped.length; i++)
+            _PlayerBadge(
+              data: deduped[i],
+              isCurrentTurn: i == (currentTurnIndex ?? -1),
+            ),
+        ],
       ),
     );
   }
@@ -44,9 +55,10 @@ class PlayersHeader extends StatelessWidget {
 }
 
 class _PlayerBadge extends StatelessWidget {
-  const _PlayerBadge({required this.data});
+  const _PlayerBadge({required this.data, this.isCurrentTurn = false});
 
   final Map<String, dynamic> data;
+  final bool isCurrentTurn;
 
   @override
   Widget build(BuildContext context) {
@@ -71,12 +83,24 @@ class _PlayerBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: color.withValues(alpha: 0.2),
-            child: Text(
-              initials,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: isCurrentTurn
+                  ? Border.all(color: Colors.green, width: 3)
+                  : null,
+            ),
+            child: CircleAvatar(
+              radius: 16,
+              backgroundColor: color.withValues(alpha: 0.2),
+              child: Text(
+                initials,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 8),
