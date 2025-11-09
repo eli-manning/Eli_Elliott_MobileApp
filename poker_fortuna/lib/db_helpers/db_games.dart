@@ -163,6 +163,7 @@ class DbGames {
       FS_KEY_DEALER_INDEX: dealerIndex,
       FS_KEY_SMALL_BLIND_INDEX: smallBlindIndex,
       FS_KEY_BIG_BLIND_INDEX: bigBlindIndex,
+      FS_KEY_TURN_INDEX: smallBlindIndex,
     });
     return docRef.id;
   }
@@ -292,6 +293,20 @@ class DbGames {
       FS_KEY_ROUND_STAGE: stage,
       FS_KEY_PLAYERS: players,
       FS_KEY_TABLE_CARDS: tableCards,
+      FS_KEY_TURN_INDEX: FS_KEY_SMALL_BLIND_INDEX
+    });
+  }
+  static Future<void> nextPlayerTurn({
+    required String gameId,
+    required String roundId,
+    required int nextTurnIndex,
+  }) async {
+    final roundRef = _games
+        .doc(gameId)
+        .collection(FS_SUBCOL_ROUNDS)
+        .doc(roundId);
+    await roundRef.update({
+      FS_KEY_TURN_INDEX: nextTurnIndex,
     });
   }
 }

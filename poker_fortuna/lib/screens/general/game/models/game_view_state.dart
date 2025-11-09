@@ -16,6 +16,7 @@ class GameViewState {
     this.lastSavedRoundId,
     this.currentRoundPlayersMeta = const [],
     this.currentRoundHands = const {},
+    this.currentTurnIndex = -1,
   });
 
   final bool hasDealt;
@@ -30,6 +31,7 @@ class GameViewState {
   final String? lastSavedRoundId;
   final List<Map<String, dynamic>> currentRoundPlayersMeta;
   final Map<String, List<PokerCard>> currentRoundHands;
+  final int currentTurnIndex;
 
   GameViewState copyWith({
     bool? hasDealt,
@@ -44,6 +46,7 @@ class GameViewState {
     String? Function()? lastSavedRoundId,
     List<Map<String, dynamic>>? currentRoundPlayersMeta,
     Map<String, List<PokerCard>>? currentRoundHands,
+    int? currentTurnIndex,
   }) {
     return GameViewState(
       hasDealt: hasDealt ?? this.hasDealt,
@@ -61,6 +64,7 @@ class GameViewState {
       currentRoundPlayersMeta:
           currentRoundPlayersMeta ?? this.currentRoundPlayersMeta,
       currentRoundHands: currentRoundHands ?? this.currentRoundHands,
+      currentTurnIndex: currentTurnIndex ?? this.currentTurnIndex,
     );
   }
 
