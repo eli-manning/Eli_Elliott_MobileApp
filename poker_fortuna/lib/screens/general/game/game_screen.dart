@@ -174,7 +174,7 @@ class GameScreen extends ConsumerWidget {
             ],
           ),
         ),
-        bottomNavigationBar: RoleChip(playerData: me.isEmpty ? null : me),
+        bottomNavigationBar: RoleChip(playerData: me.isEmpty ? null : me, isMyTurn: isMyTurn,),
       ),
     );
   }

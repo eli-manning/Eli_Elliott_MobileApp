@@ -99,6 +99,7 @@ class _PlayerBadge extends StatelessWidget {
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
+                  color: Colors.white
                 ),
               ),
             ),

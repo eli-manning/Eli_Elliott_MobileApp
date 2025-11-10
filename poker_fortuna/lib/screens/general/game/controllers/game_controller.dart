@@ -218,7 +218,7 @@ class GameController extends StateNotifier<GameViewState> {
 
       final doc = snapshot.docs.first;
       final data = doc.data();
-      final roundNumber = (data[FS_KEY_ROUND_NUMBER] as num?)?.toInt() ?? 0;
+      final roundNumber = _asInt(data[FS_KEY_ROUND_NUMBER], fallback: 0);
 
       final rawCards = (data[FS_KEY_TABLE_CARDS] as List?) ?? [];
       final tableCards = rawCards
@@ -286,10 +286,13 @@ class GameController extends StateNotifier<GameViewState> {
           .toList();
       _ref.read(cardsProvider.notifier).replaceWith(remainingDeck);
 
-      final dealerIndex = data[FS_KEY_DEALER_INDEX] ?? -1;
-      final smallBlindIndex = data[FS_KEY_SMALL_BLIND_INDEX] ?? -1;
-      final bigBlindIndex = data[FS_KEY_BIG_BLIND_INDEX] ?? -1;
-      final turnIndex = (data[FS_KEY_TURN_INDEX] as num?)?.toInt() ?? -1;
+      final dealerIndex = _asInt(data[FS_KEY_DEALER_INDEX], fallback: -1);
+      final smallBlindIndex = _asInt(
+        data[FS_KEY_SMALL_BLIND_INDEX],
+        fallback: -1,
+      );
+      final bigBlindIndex = _asInt(data[FS_KEY_BIG_BLIND_INDEX], fallback: -1);
+      final turnIndex = _asInt(data[FS_KEY_TURN_INDEX], fallback: -1);
 
       final players = List<Map<String, dynamic>>.from(
         data[FS_KEY_PLAYERS] ?? [],
@@ -326,6 +329,12 @@ class GameController extends StateNotifier<GameViewState> {
         currentTurnIndex: turnIndex,
       );
     });
+  }
+
+  int _asInt(dynamic v, {int fallback = -1}) {
+    if (v is num) return v.toInt();
+    if (v is String) return int.tryParse(v) ?? fallback;
+    return fallback;
   }
 
   Future<String?> _loadGameOwner(String gameId) async {
@@ -707,7 +716,12 @@ class GameController extends StateNotifier<GameViewState> {
           stage: stageString,
           players: playersPayload,
           tableCards: tablePayload,
-          
+          turnIndex: smallBlindIndex,
+        );
+        await DbGames.nextPlayerTurn(
+          gameId: gameId,
+          roundId: state.currentRoundId!,
+          nextTurnIndex: smallBlindIndex,
         );
         state = state.copyWith(lastSavedRoundId: () => state.currentRoundId);
         Snackbar.show(
