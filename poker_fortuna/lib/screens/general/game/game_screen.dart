@@ -24,17 +24,18 @@ class GameScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(gameControllerProvider(initialGameId));
     final controller = ref.read(gameControllerProvider(initialGameId).notifier);
+    final betController = TextEditingController();
 
     final deck = ref.watch(cardsProvider);
     final hand = ref.watch(playerHandProvider);
     final table = ref.watch(tableCardProvider);
     final profile = ref.watch(providerUserProfile);
-    final isMyTurn = state.currentRoundPlayersMeta.isNotEmpty &&
+    final isMyTurn =
+        state.currentRoundPlayersMeta.isNotEmpty &&
         state.currentTurnIndex >= 0 &&
-        state.currentTurnIndex <
-            state.currentRoundPlayersMeta.length &&
-        state.currentRoundPlayersMeta[state.currentTurnIndex]
-                [FS_KEY_PLAYER_USER_ID] ==
+        state.currentTurnIndex < state.currentRoundPlayersMeta.length &&
+        state.currentRoundPlayersMeta[state
+                .currentTurnIndex][FS_KEY_PLAYER_USER_ID] ==
             profile.uid;
 
     final uid = profile.uid;
@@ -156,25 +157,64 @@ class GameScreen extends ConsumerWidget {
               ),
               // const SizedBox(height: 60),
               // if its my turn, show a button to advance the turn
-              if(isMyTurn)
+              if (isMyTurn)
                 TextButton(
-                  onPressed: (){
+                  onPressed: () {
                     controller.nextTurn();
                   },
                   child: Text(
-                  'Next persons turn',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.green,
+                    'Next persons turn',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green,
+                    ),
                   ),
-                  )
                 ),
+
+              if (isMyTurn) ...[
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 80,
+                      child: TextField(
+                        controller: betController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Bet',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: () {
+                        final amount = int.tryParse(betController.text) ?? 0;
+                        if (amount > 0) {
+                          controller.placeBet(
+                            profile.uid,
+                            amount,
+                          );
+                          betController.clear();
+                          controller.nextTurn();
+                        }
+                      },
+                      child: const Text('Bet'),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
-        bottomNavigationBar: RoleChip(playerData: me.isEmpty ? null : me, isMyTurn: isMyTurn,),
+        bottomNavigationBar: RoleChip(
+          playerData: me.isEmpty ? null : me,
+          isMyTurn: isMyTurn,
+        ),
       ),
     );
   }

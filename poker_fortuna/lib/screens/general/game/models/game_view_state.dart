@@ -17,6 +17,9 @@ class GameViewState {
     this.currentRoundPlayersMeta = const [],
     this.currentRoundHands = const {},
     this.currentTurnIndex = -1,
+    this.playerBets = const {},
+    this.currentBetAmount = 0,
+    this.potAmount = 0,
   });
 
   final bool hasDealt;
@@ -32,6 +35,9 @@ class GameViewState {
   final List<Map<String, dynamic>> currentRoundPlayersMeta;
   final Map<String, List<PokerCard>> currentRoundHands;
   final int currentTurnIndex;
+  final Map<String, int> playerBets;
+  final int currentBetAmount;
+  final int potAmount;
 
   GameViewState copyWith({
     bool? hasDealt,
@@ -47,24 +53,32 @@ class GameViewState {
     List<Map<String, dynamic>>? currentRoundPlayersMeta,
     Map<String, List<PokerCard>>? currentRoundHands,
     int? currentTurnIndex,
+    Map<String, int>? playerBets,
+    int? currentBetAmount,
+    int? potAmount,
   }) {
     return GameViewState(
       hasDealt: hasDealt ?? this.hasDealt,
       revealedTableCards: revealedTableCards ?? this.revealedTableCards,
       activeGameId: activeGameId != null ? activeGameId() : this.activeGameId,
       gameOwnerId: gameOwnerId != null ? gameOwnerId() : this.gameOwnerId,
-      currentRoundId:
-          currentRoundId != null ? currentRoundId() : this.currentRoundId,
+      currentRoundId: currentRoundId != null
+          ? currentRoundId()
+          : this.currentRoundId,
       stage: stage ?? this.stage,
       playersWithRoles: playersWithRoles ?? this.playersWithRoles,
       nextRoundNumber: nextRoundNumber ?? this.nextRoundNumber,
       isSavingRound: isSavingRound ?? this.isSavingRound,
-      lastSavedRoundId:
-          lastSavedRoundId != null ? lastSavedRoundId() : this.lastSavedRoundId,
+      lastSavedRoundId: lastSavedRoundId != null
+          ? lastSavedRoundId()
+          : this.lastSavedRoundId,
       currentRoundPlayersMeta:
           currentRoundPlayersMeta ?? this.currentRoundPlayersMeta,
       currentRoundHands: currentRoundHands ?? this.currentRoundHands,
       currentTurnIndex: currentTurnIndex ?? this.currentTurnIndex,
+      playerBets: playerBets ?? this.playerBets,
+      currentBetAmount: currentBetAmount ?? this.currentBetAmount,
+      potAmount: potAmount ?? this.potAmount,
     );
   }
 

@@ -624,6 +624,8 @@ class GameController extends StateNotifier<GameViewState> {
         playersPayload.add({
           FS_KEY_PLAYER_USER_ID: uid,
           FS_KEY_PLAYER_DISPLAY_NAME: displayName,
+          'chips': 500,
+          'bet_amount': -1,
           FS_KEY_PLAYER_CARDS: cards.map((c) => c.toJson()).toList(),
         });
       }
@@ -770,5 +772,42 @@ class GameController extends StateNotifier<GameViewState> {
       roundId: roundId,
       nextTurnIndex: nextIndex,
     );
+  }
+
+  void placeBet(String playerId, int amount) {
+    final currentBets = {...state.playerBets};
+    final previousBet = currentBets[playerId] ?? 0;
+
+    currentBets[playerId] = previousBet + amount;
+
+    final newPot = state.potAmount + amount;
+    final newCurrentBet = currentBets.values.fold(0, (a, b) => a > b ? a : b);
+
+    state = state.copyWith(
+      playerBets: currentBets,
+      potAmount: newPot,
+      currentBetAmount: newCurrentBet,
+    );
+
+    //update Firestore
+    if (state.activeGameId != null && state.currentRoundId != null) {
+      DbGames.updateRound(
+        gameId: state.activeGameId!,
+        roundId: state.currentRoundId!,
+        stage: gameStageToKey(state.stage),
+        players: state.playersWithRoles.map((player) {
+          final uid = player[FS_KEY_PLAYER_USER_ID] as String?;
+          return {
+            ...player,
+            FS_KEY_BET_AMOUNT: uid != null ? currentBets[uid] ?? 0 : 0,
+          };
+        }).toList(),
+        tableCards: _ref
+            .read(tableCardProvider)
+            .map((c) => c.toJson())
+            .toList(),
+        turnIndex: state.currentTurnIndex,
+      );
+    }
   }
 }
