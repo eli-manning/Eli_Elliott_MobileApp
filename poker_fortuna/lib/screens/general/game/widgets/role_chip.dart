@@ -2,9 +2,10 @@ import 'package:csc322_starter_app/db_helpers/firestore_keys.dart';
 import 'package:flutter/material.dart';
 
 class RoleChip extends StatelessWidget {
-  const RoleChip({required this.playerData, super.key});
+  const RoleChip({required this.playerData, super.key, required this.isMyTurn});
 
   final Map<String, dynamic>? playerData;
+  final bool isMyTurn;
 
   @override
   Widget build(BuildContext context) {
@@ -20,8 +21,9 @@ class RoleChip extends StatelessWidget {
     return Chip(
       label: Text('$name ($role)'),
       backgroundColor: color.withValues(alpha: 0.15),
-      side: BorderSide(color: color),
-      labelStyle: const TextStyle(fontWeight: FontWeight.bold),
+      side: BorderSide(color: isMyTurn ? Colors.green : color),
+      labelStyle: TextStyle(fontWeight: FontWeight.bold, color: isMyTurn ? Colors.green : null,
+      ),
     );
   }
 

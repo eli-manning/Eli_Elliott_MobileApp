@@ -284,17 +284,21 @@ class DbGames {
     required String stage,
     required List<Map<String, dynamic>> players,
     required List<Map<String, dynamic>> tableCards,
+    int? turnIndex,
   }) async {
     final roundRef = _games
         .doc(gameId)
         .collection(FS_SUBCOL_ROUNDS)
         .doc(roundId);
-    await roundRef.update({
-      FS_KEY_ROUND_STAGE: stage,
-      FS_KEY_PLAYERS: players,
-      FS_KEY_TABLE_CARDS: tableCards,
-      FS_KEY_TURN_INDEX: FS_KEY_SMALL_BLIND_INDEX
-    });
+    final payload = <String, dynamic>{
+    FS_KEY_ROUND_STAGE: stage,
+    FS_KEY_PLAYERS: players,
+    FS_KEY_TABLE_CARDS: tableCards,
+  };
+  if (turnIndex != null) {
+    payload[FS_KEY_TURN_INDEX] = turnIndex;
+  }
+  await roundRef.update(payload);
   }
   static Future<void> nextPlayerTurn({
     required String gameId,
