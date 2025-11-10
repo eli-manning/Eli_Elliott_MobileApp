@@ -157,21 +157,21 @@ class GameScreen extends ConsumerWidget {
               ),
               // const SizedBox(height: 60),
               // if its my turn, show a button to advance the turn
-              if (isMyTurn)
-                TextButton(
-                  onPressed: () {
-                    controller.nextTurn();
-                  },
-                  child: Text(
-                    'Next persons turn',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
-                  ),
-                ),
+              // if (isMyTurn)
+              //   TextButton(
+              //     onPressed: () {
+              //       controller.nextTurn();
+              //     },
+              //     child: Text(
+              //       'Next persons turn',
+              //       textAlign: TextAlign.center,
+              //       style: TextStyle(
+              //         fontSize: 18,
+              //         fontWeight: FontWeight.bold,
+              //         color: Colors.green,
+              //       ),
+              //     ),
+              //   ),
 
               if (isMyTurn) ...[
                 const SizedBox(height: 12),
