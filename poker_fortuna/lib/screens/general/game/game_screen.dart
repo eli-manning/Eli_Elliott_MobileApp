@@ -107,108 +107,109 @@ class GameScreen extends ConsumerWidget {
         ),
         body: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PlayersHeader(
-                players: state.playersWithRoles.isNotEmpty
-                    ? state.playersWithRoles
-                    : state.currentRoundPlayersMeta,
-                currentTurnIndex: state.currentTurnIndex,
-              ),
-              // const SizedBox(height: 8),
-              // Text(
-              //   'Deck has ${deck.length} cards remaining',
-              //   style: Theme.of(context).textTheme.titleMedium,
-              // ),
-              // const SizedBox(height: 8),
-              // Text(
-              //   'Current stage: $stageDisplay',
-              //   style: Theme.of(context).textTheme.bodyMedium,
-              // ),
-              // if (state.activeGameId != null) ...[
-              //   const SizedBox(height: 6),
-              //   _KeyValueText(label: 'Active game', value: state.activeGameId!),
-              //   _KeyValueText(
-              //     label: 'Next round #',
-              //     value: '${state.nextRoundNumber}',
-              //   ),
-              // ],
-              // if (state.lastSavedRoundId != null) ...[
-              //   const SizedBox(height: 6),
-              //   _KeyValueText(
-              //     label: 'Last saved round id',
-              //     value: state.lastSavedRoundId!,
-              //   ),
-              // ],
-              const Spacer(),
-              CardsSection(
-                title: 'Table cards (${table.length}):',
-                cards: table,
-                faceDownLimit: state.revealedTableCards,
-              ),
-              const Spacer(),
-              Center(
-                child: CardsSection(
-                  title: 'Current hand (${hand.length}):',
-                  cards: hand,
-                  playerHand: true,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.vertical,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PlayersHeader(
+                  players: state.playersWithRoles.isNotEmpty
+                      ? state.playersWithRoles
+                      : state.currentRoundPlayersMeta,
+                  currentTurnIndex: state.currentTurnIndex,
                 ),
-              ),
-              // const SizedBox(height: 60),
-              // if its my turn, show a button to advance the turn
-              // if (isMyTurn)
-              //   TextButton(
-              //     onPressed: () {
-              //       controller.nextTurn();
-              //     },
-              //     child: Text(
-              //       'Next persons turn',
-              //       textAlign: TextAlign.center,
-              //       style: TextStyle(
-              //         fontSize: 18,
-              //         fontWeight: FontWeight.bold,
-              //         color: Colors.green,
-              //       ),
-              //     ),
-              //   ),
-
-              if (isMyTurn) ...[
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 80,
-                      child: TextField(
-                        controller: betController,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Bet',
-                          border: OutlineInputBorder(),
-                          isDense: true,
+                // const SizedBox(height: 8),
+                // Text(
+                //   'Deck has ${deck.length} cards remaining',
+                //   style: Theme.of(context).textTheme.titleMedium,
+                // ),
+                // const SizedBox(height: 8),
+                // Text(
+                //   'Current stage: $stageDisplay',
+                //   style: Theme.of(context).textTheme.bodyMedium,
+                // ),
+                // if (state.activeGameId != null) ...[
+                //   const SizedBox(height: 6),
+                //   _KeyValueText(label: 'Active game', value: state.activeGameId!),
+                //   _KeyValueText(
+                //     label: 'Next round #',
+                //     value: '${state.nextRoundNumber}',
+                //   ),
+                // ],
+                // if (state.lastSavedRoundId != null) ...[
+                //   const SizedBox(height: 6),
+                //   _KeyValueText(
+                //     label: 'Last saved round id',
+                //     value: state.lastSavedRoundId!,
+                //   ),
+                // ],
+                CardsSection(
+                  title: 'Table cards (${table.length}):',
+                  cards: table,
+                  faceDownLimit: state.revealedTableCards,
+                ),
+                const SizedBox(height: 20),
+                Center(
+                  child: CardsSection(
+                    title: 'Current hand (${hand.length}):',
+                    cards: hand,
+                    playerHand: true,
+                  ),
+                ),
+                // if its my turn, show a button to advance the turn
+                // if (isMyTurn)
+                //   TextButton(
+                //     onPressed: () {
+                //       controller.nextTurn();
+                //     },
+                //     child: Text(
+                //       'Next persons turn',
+                //       textAlign: TextAlign.center,
+                //       style: TextStyle(
+                //         fontSize: 18,
+                //         fontWeight: FontWeight.bold,
+                //         color: Colors.green,
+                //       ),
+                //     ),
+                //   ),
+            
+                if (isMyTurn) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 80,
+                        child: TextField(
+                          controller: betController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Bet',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: () {
-                        final amount = int.tryParse(betController.text) ?? 0;
-                        if (amount > 0) {
-                          controller.placeBet(
-                            profile.uid,
-                            amount,
-                          );
-                          betController.clear();
-                          controller.nextTurn();
-                        }
-                      },
-                      child: const Text('Bet'),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          final amount = int.tryParse(betController.text) ?? 0;
+                          if (amount > 0) {
+                            controller.placeBet(
+                              profile.uid,
+                              amount,
+                            );
+                            betController.clear();
+                            controller.nextTurn();
+                          }
+                        },
+                        child: const Text('Bet'),
+                      ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
         bottomNavigationBar: RoleChip(
