@@ -394,6 +394,17 @@ class GameController extends StateNotifier<GameViewState> {
       final rawPlayers = data[FS_KEY_PLAYERS];
       final activePlayers = <Map<String, dynamic>>[];
 
+      final gameSnap = await FirebaseFirestore.instance
+          .collection(FS_COL_GAMES)
+          .doc(gameId)
+          .get();
+      final gameData = gameSnap.data() ?? {};
+
+      final int minBuyIn = _asInt(
+        gameData[FS_KEY_GAME_MIN_BUY_IN],
+        fallback: 0,
+      );
+
       if (rawPlayers is List) {
         for (final value in rawPlayers) {
           if (value is! Map) continue;
@@ -402,10 +413,15 @@ class GameController extends StateNotifier<GameViewState> {
           );
           if (entry[FS_KEY_PLAYER_ACTIVE] != false &&
               entry.containsKey(FS_KEY_PLAYER_USER_ID)) {
+            final chips = _asInt(
+              entry[FS_KEY_CHIPS],
+              fallback: minBuyIn,
+            );
             activePlayers.add({
               FS_KEY_PLAYER_USER_ID: entry[FS_KEY_PLAYER_USER_ID],
               FS_KEY_PLAYER_DISPLAY_NAME:
                   entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
+              FS_KEY_CHIPS: chips,
             });
           }
         }
@@ -416,10 +432,15 @@ class GameController extends StateNotifier<GameViewState> {
             value.cast<String, dynamic>(),
           );
           if (entry[FS_KEY_PLAYER_ACTIVE] != false) {
+            final chips = _asInt(
+              entry[FS_KEY_CHIPS],
+              fallback: minBuyIn,
+            );
             activePlayers.add({
               FS_KEY_PLAYER_USER_ID: entry[FS_KEY_PLAYER_USER_ID] ?? key,
               FS_KEY_PLAYER_DISPLAY_NAME:
                   entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
+              FS_KEY_CHIPS: chips,
             });
           }
         });
@@ -607,11 +628,19 @@ class GameController extends StateNotifier<GameViewState> {
               {
                 FS_KEY_PLAYER_USER_ID: profile.uid,
                 FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
+                FS_KEY_CHIPS: 0,
               },
             ];
 
       final seen = <String>{};
       final playersPayload = <Map<String, dynamic>>[];
+      final chipsLookup = <String, int>{};
+
+      for (final meta in updatedMeta) {
+        final metaUid = (meta[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
+        if (metaUid.isEmpty) continue;
+        chipsLookup[metaUid] = _asInt(meta[FS_KEY_CHIPS], fallback: 0);
+      }
 
       for (final p in updatedMeta) {
         final uid = (p[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
@@ -620,23 +649,26 @@ class GameController extends StateNotifier<GameViewState> {
 
         final displayName = (p[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '';
         final cards = roundHands[uid] ?? <PokerCard>[];
+        final chips = chipsLookup[uid] ?? 0;
 
         playersPayload.add({
           FS_KEY_PLAYER_USER_ID: uid,
           FS_KEY_PLAYER_DISPLAY_NAME: displayName,
-          'chips': 500,
-          'bet_amount': -1,
+          FS_KEY_BET_AMOUNT: 0,
+          FS_KEY_CHIPS: chips,
           FS_KEY_PLAYER_CARDS: cards.map((c) => c.toJson()).toList(),
         });
       }
 
       for (final entry in roundHands.entries) {
         if (seen.contains(entry.key)) continue;
+        final chips = chipsLookup[entry.key] ?? 0;
         playersPayload.add({
           FS_KEY_PLAYER_USER_ID: entry.key,
           FS_KEY_PLAYER_DISPLAY_NAME: entry.key == profile.uid
               ? profile.wholeName
               : '',
+          FS_KEY_CHIPS: chips,
           FS_KEY_PLAYER_CARDS: entry.value.map((c) => c.toJson()).toList(),
         });
       }
@@ -645,6 +677,7 @@ class GameController extends StateNotifier<GameViewState> {
         playersPayload.add({
           FS_KEY_PLAYER_USER_ID: profile.uid,
           FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
+          FS_KEY_CHIPS: chipsLookup[profile.uid] ?? 0,
           FS_KEY_PLAYER_CARDS: playerCards.map((c) => c.toJson()).toList(),
         });
       }
