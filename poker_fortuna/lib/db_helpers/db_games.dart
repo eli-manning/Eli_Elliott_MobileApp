@@ -7,6 +7,8 @@
 //////////////////////////////////////////////////////////////////////////
 // Imports
 //////////////////////////////////////////////////////////////////////////
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:csc322_starter_app/providers/provider_user_profile.dart';
 
@@ -80,6 +82,17 @@ class DbGames {
     }
 
     final docRef = await _games.add(payload);
+
+    if (minBuyInInt > 0) {
+      final updatedChips = await _deductChipsFromProfile(
+        profile.uid,
+        minBuyInInt,
+      );
+      if (updatedChips != null) {
+        profile.chips = updatedChips;
+      }
+    }
+
     return docRef.id;
   }
 
@@ -223,13 +236,29 @@ class DbGames {
     };
 
     final hasExisting = existingPlayers.containsKey(player.uid);
+    final bool isCurrentlyActive = hasExisting &&
+        (existingPlayers[player.uid]?[FS_KEY_PLAYER_ACTIVE] != false);
+    final bool shouldCollectBuyIn = minBuyIn > 0 && !isCurrentlyActive;
+    if (shouldCollectBuyIn) {
+      final updatedChips = await _deductChipsFromProfile(
+        player.uid,
+        minBuyIn,
+      );
+      if (updatedChips != null) {
+        player.chips = updatedChips;
+      }
+    }
     if (hasExisting) {
       final updatedPlayer = Map<String, dynamic>.from(
         existingPlayers[player.uid]!,
       );
       updatedPlayer[FS_KEY_PLAYER_DISPLAY_NAME] = player.wholeName;
       updatedPlayer[FS_KEY_PLAYER_ACTIVE] = true;
-      updatedPlayer[FS_KEY_CHIPS] ??= minBuyIn;
+      if (shouldCollectBuyIn) {
+        updatedPlayer[FS_KEY_CHIPS] = minBuyIn;
+      } else {
+        updatedPlayer[FS_KEY_CHIPS] ??= minBuyIn;
+      }
       existingPlayers[player.uid] = updatedPlayer;
     } else {
       existingPlayers[player.uid] = Map<String, dynamic>.from(newPlayer);
@@ -319,5 +348,27 @@ class DbGames {
     await roundRef.update({
       FS_KEY_TURN_INDEX: nextTurnIndex,
     });
+  }
+
+  static Future<int?> _deductChipsFromProfile(
+    String userId,
+    int amount,
+  ) async {
+    if (amount <= 0) return null;
+    final userRef = _db.collection(FS_COL_IC_USER_PROFILES).doc(userId);
+
+    try {
+      return await _db.runTransaction((tx) async {
+        final snap = await tx.get(userRef);
+        if (!snap.exists) return null;
+        final data = snap.data() ?? {};
+        final current = (data[FS_KEY_CHIPS] as num?)?.toInt() ?? 0;
+        final updated = max(current - amount, 0);
+        tx.update(userRef, {FS_KEY_CHIPS: updated});
+        return updated;
+      });
+    } catch (_) {
+      return null;
+    }
   }
 }

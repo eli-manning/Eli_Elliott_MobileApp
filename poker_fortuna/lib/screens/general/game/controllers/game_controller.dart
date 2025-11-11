@@ -250,10 +250,13 @@ class GameController extends StateNotifier<GameViewState> {
 
         final displayName =
             (playerMap[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '';
+        final chips = _asInt(playerMap[FS_KEY_CHIPS], fallback: 0);
         meta.add({
           FS_KEY_PLAYER_USER_ID: playerId,
           FS_KEY_PLAYER_DISPLAY_NAME: displayName,
+          FS_KEY_CHIPS: chips,
         });
+        playerMap[FS_KEY_CHIPS] = chips;
 
         final rawPlayerCards = (playerMap[FS_KEY_PLAYER_CARDS] as List?) ?? [];
         final parsedCards = <PokerCard>[];
@@ -297,6 +300,9 @@ class GameController extends StateNotifier<GameViewState> {
       final players = List<Map<String, dynamic>>.from(
         data[FS_KEY_PLAYERS] ?? [],
       );
+      for (final player in players) {
+        player[FS_KEY_CHIPS] = _asInt(player[FS_KEY_CHIPS], fallback: 0);
+      }
 
       for (int i = 0; i < players.length; i++) {
         final isDealer = i == dealerIndex;
@@ -376,6 +382,7 @@ class GameController extends StateNotifier<GameViewState> {
       {
         FS_KEY_PLAYER_USER_ID: profile.uid,
         FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
+        FS_KEY_CHIPS: profile.chips,
       },
     ];
 
@@ -808,33 +815,46 @@ class GameController extends StateNotifier<GameViewState> {
   }
 
   void placeBet(String playerId, int amount) {
+    if (amount <= 0) return;
+
+    final betUpdate = _prepareBetUpdate(playerId, amount);
+    if (betUpdate == null) return;
+
     final currentBets = {...state.playerBets};
     final previousBet = currentBets[playerId] ?? 0;
+    final betAmount = betUpdate.betAmount;
+    currentBets[playerId] = previousBet + betAmount;
 
-    currentBets[playerId] = previousBet + amount;
-
-    final newPot = state.potAmount + amount;
+    final newPot = state.potAmount + betAmount;
     final newCurrentBet = currentBets.values.fold(0, (a, b) => a > b ? a : b);
 
+    final playersWithBetAmounts = betUpdate.playersWithRoles.map((player) {
+      final updated = Map<String, dynamic>.from(player);
+      final uid = updated[FS_KEY_PLAYER_USER_ID] as String?;
+      if (uid != null) {
+        updated[FS_KEY_BET_AMOUNT] = currentBets[uid] ?? 0;
+      }
+      return updated;
+    }).toList();
+
     state = state.copyWith(
+      playersWithRoles: playersWithBetAmounts,
+      currentRoundPlayersMeta: betUpdate.roundMeta,
       playerBets: currentBets,
       potAmount: newPot,
       currentBetAmount: newCurrentBet,
     );
 
-    //update Firestore
-    if (state.activeGameId != null && state.currentRoundId != null) {
+    unawaited(_syncGamePlayerChips(playerId, betUpdate.remainingChips));
+
+    final gameId = state.activeGameId;
+    final roundId = state.currentRoundId;
+    if (gameId != null && roundId != null) {
       DbGames.updateRound(
-        gameId: state.activeGameId!,
-        roundId: state.currentRoundId!,
+        gameId: gameId,
+        roundId: roundId,
         stage: gameStageToKey(state.stage),
-        players: state.playersWithRoles.map((player) {
-          final uid = player[FS_KEY_PLAYER_USER_ID] as String?;
-          return {
-            ...player,
-            FS_KEY_BET_AMOUNT: uid != null ? currentBets[uid] ?? 0 : 0,
-          };
-        }).toList(),
+        players: playersWithBetAmounts,
         tableCards: _ref
             .read(tableCardProvider)
             .map((c) => c.toJson())
@@ -843,4 +863,120 @@ class GameController extends StateNotifier<GameViewState> {
       );
     }
   }
+
+  _BetUpdate? _prepareBetUpdate(String playerId, int requestedAmount) {
+    final players =
+        List<Map<String, dynamic>>.from(state.playersWithRoles);
+    final meta =
+        List<Map<String, dynamic>>.from(state.currentRoundPlayersMeta);
+
+    final available = _chipsForPlayer(playerId, players, meta);
+    if (available == null || available <= 0) return null;
+
+    final betAmount = min(requestedAmount, available);
+    if (betAmount <= 0) return null;
+    final remaining = available - betAmount;
+
+    _assignChips(players, playerId, remaining);
+    _assignChips(meta, playerId, remaining);
+
+    return _BetUpdate(
+      betAmount: betAmount,
+      remainingChips: remaining,
+      playersWithRoles: players,
+      roundMeta: meta,
+    );
+  }
+
+  int? _chipsForPlayer(
+    String playerId,
+    List<Map<String, dynamic>> players,
+    List<Map<String, dynamic>> meta,
+  ) {
+    final fromPlayers = _chipsFromList(players, playerId);
+    if (fromPlayers != null) return fromPlayers;
+    return _chipsFromList(meta, playerId);
+  }
+
+  int? _chipsFromList(List<Map<String, dynamic>> list, String playerId) {
+    for (int i = 0; i < list.length; i++) {
+      final entry = list[i];
+      if ((entry[FS_KEY_PLAYER_USER_ID] as String?) == playerId) {
+        return _asInt(entry[FS_KEY_CHIPS], fallback: 0);
+      }
+    }
+    return null;
+  }
+
+  void _assignChips(
+    List<Map<String, dynamic>> list,
+    String playerId,
+    int chips,
+  ) {
+    for (int i = 0; i < list.length; i++) {
+      final entry = Map<String, dynamic>.from(list[i]);
+      if ((entry[FS_KEY_PLAYER_USER_ID] as String?) == playerId) {
+        entry[FS_KEY_CHIPS] = chips;
+        list[i] = entry;
+        break;
+      }
+    }
+  }
+
+  Future<void> _syncGamePlayerChips(String playerId, int chips) async {
+    final gameId = state.activeGameId;
+    if (gameId == null) return;
+
+    final gameRef =
+        FirebaseFirestore.instance.collection(FS_COL_GAMES).doc(gameId);
+    try {
+      await gameRef.update({
+        '$FS_KEY_PLAYERS.$playerId.$FS_KEY_CHIPS': chips,
+      });
+      return;
+    } catch (_) {
+      // fall through to fallback update below
+    }
+
+    try {
+      final snap = await gameRef.get();
+      final data = snap.data();
+      if (data == null) return;
+      final rawPlayers = data[FS_KEY_PLAYERS];
+      if (rawPlayers is List) {
+        bool updated = false;
+        final updatedPlayers = <Map<String, dynamic>>[];
+        for (final entry in rawPlayers) {
+          if (entry is! Map) continue;
+          final map = Map<String, dynamic>.from(
+            entry.cast<String, dynamic>(),
+          );
+          if (map[FS_KEY_PLAYER_USER_ID] == playerId) {
+            map[FS_KEY_CHIPS] = chips;
+            updated = true;
+          }
+          updatedPlayers.add(map);
+        }
+        if (updated) {
+          await gameRef.update({FS_KEY_PLAYERS: updatedPlayers});
+        }
+      }
+    } catch (e) {
+      debugPrint('Failed to sync player chips: $e');
+    }
+  }
+}
+
+class _BetUpdate {
+  const _BetUpdate({
+    required this.betAmount,
+    required this.remainingChips,
+    required this.playersWithRoles,
+    required this.roundMeta,
+  });
+
+  final int betAmount;
+  final int remainingChips;
+  final List<Map<String, dynamic>> playersWithRoles;
+  final List<Map<String, dynamic>> roundMeta;
 }
