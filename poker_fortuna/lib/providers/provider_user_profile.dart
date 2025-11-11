@@ -69,6 +69,12 @@ class ProviderUserProfile extends ChangeNotifier {
     notifyListeners();
   }
 
+  int get chips => _userProfile.chips;
+  set chips(int value) {
+    _userProfile.chips = value;
+    notifyListeners();
+  }
+
   int get accountCreationTime => _userProfile.accountCreationTime;
   set accountCreation(int value) {
     _userProfile.accountCreationTime = value;
