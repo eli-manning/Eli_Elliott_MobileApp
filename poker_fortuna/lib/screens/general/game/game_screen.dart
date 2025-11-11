@@ -178,6 +178,9 @@ class GameScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      TextButton(onPressed: (){
+                        controller.fold(state.currentTurnIndex);
+                      }, child: Text('Fold')),
                       SizedBox(
                         width: 80,
                         child: TextField(
