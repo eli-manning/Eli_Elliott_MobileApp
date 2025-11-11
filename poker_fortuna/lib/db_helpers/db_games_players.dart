@@ -1,0 +1,136 @@
+part of 'db_games.dart';
+
+Future<void> _leaveGame(
+  CollectionReference<Map<String, dynamic>> games,
+  FirebaseFirestore db,
+  String gameId,
+  String userId,
+) async {
+  final gameRef = games.doc(gameId);
+  await db.runTransaction((tx) async {
+    final snap = await tx.get(gameRef);
+    if (!snap.exists) return;
+    final data = snap.data() as Map<String, dynamic>;
+
+    final players = _normalizePlayers(data[FS_KEY_PLAYERS]);
+    if (!players.containsKey(userId)) return;
+
+    final player = Map<String, dynamic>.from(players[userId]!);
+    player[FS_KEY_PLAYER_ACTIVE] = false;
+    players[userId] = player;
+
+    final newCount = players.values
+        .where((p) => p[FS_KEY_PLAYER_ACTIVE] != false)
+        .length;
+
+    final update = <String, dynamic>{
+      FS_KEY_PLAYERS: players,
+      FS_KEY_PLAYER_COUNT: newCount,
+    };
+
+    if (newCount == 0) {
+      update[FS_KEY_STATUS] = 'inactive';
+      update['endedAt'] = FieldValue.serverTimestamp();
+    }
+
+    tx.update(gameRef, update);
+  });
+}
+
+Future<void> _addPlayerToGame({
+  required CollectionReference<Map<String, dynamic>> games,
+  required FirebaseFirestore db,
+  required String gameId,
+  required ProviderUserProfile player,
+}) async {
+  final gameRef = games.doc(gameId);
+  final snapshot = await gameRef.get();
+  final data = snapshot.data();
+  final int minBuyIn =
+      (data?[FS_KEY_GAME_MIN_BUY_IN] as num?)?.toInt() ?? 0;
+
+  final existingPlayers = _normalizePlayers(data?[FS_KEY_PLAYERS]);
+
+  final newPlayer = {
+    FS_KEY_PLAYER_USER_ID: player.uid,
+    FS_KEY_PLAYER_DISPLAY_NAME: player.wholeName,
+    FS_KEY_PLAYER_ACTIVE: true,
+    FS_KEY_CHIPS: minBuyIn,
+  };
+
+  final hasExisting = existingPlayers.containsKey(player.uid);
+  final bool isCurrentlyActive = hasExisting &&
+      (existingPlayers[player.uid]?[FS_KEY_PLAYER_ACTIVE] != false);
+  final bool shouldCollectBuyIn = minBuyIn > 0 && !isCurrentlyActive;
+
+  if (shouldCollectBuyIn) {
+    final updatedChips = await _deductChipsFromProfile(
+      db,
+      player.uid,
+      minBuyIn,
+    );
+    if (updatedChips != null) {
+      player.chips = updatedChips;
+    }
+  }
+
+  if (hasExisting) {
+    final updatedPlayer =
+        Map<String, dynamic>.from(existingPlayers[player.uid]!);
+    updatedPlayer[FS_KEY_PLAYER_DISPLAY_NAME] = player.wholeName;
+    updatedPlayer[FS_KEY_PLAYER_ACTIVE] = true;
+    if (shouldCollectBuyIn) {
+      updatedPlayer[FS_KEY_CHIPS] = minBuyIn;
+    } else {
+      updatedPlayer[FS_KEY_CHIPS] ??= minBuyIn;
+    }
+    existingPlayers[player.uid] = updatedPlayer;
+  } else {
+    existingPlayers[player.uid] = Map<String, dynamic>.from(newPlayer);
+  }
+
+  final activeCount = existingPlayers.values
+      .where((p) => p[FS_KEY_PLAYER_ACTIVE] != false)
+      .length;
+
+  if (activeCount > 0) {
+    await gameRef.update({'status': 'active'});
+  } else {
+    return;
+  }
+
+  await gameRef.update({
+    FS_KEY_PLAYERS: existingPlayers,
+    FS_KEY_PLAYER_COUNT: activeCount,
+  });
+}
+
+Map<String, Map<String, dynamic>> _normalizePlayers(dynamic rawPlayers) {
+  final Map<String, Map<String, dynamic>> players = {};
+
+  if (rawPlayers is Map) {
+    rawPlayers.forEach((key, value) {
+      if (value is Map<String, dynamic>) {
+        players[key] = Map<String, dynamic>.from(value);
+      } else if (value is Map) {
+        players[key] = Map<String, dynamic>.from(
+          value.cast<String, dynamic>(),
+        );
+      }
+    });
+  } else if (rawPlayers is List) {
+    for (final entry in rawPlayers) {
+      if (entry is Map && entry.containsKey(FS_KEY_PLAYER_USER_ID)) {
+        final mapEntry = Map<String, dynamic>.from(
+          entry.cast<String, dynamic>(),
+        );
+        final uid = mapEntry[FS_KEY_PLAYER_USER_ID] as String?;
+        if (uid != null) {
+          players[uid] = mapEntry;
+        }
+      }
+    }
+  }
+
+  return players;
+}
