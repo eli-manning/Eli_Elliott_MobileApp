@@ -346,4 +346,7 @@ class GameController extends StateNotifier<GameViewState> {
   /// - Syncs Firestore round
   void placeBet(String playerId, int amount) =>
       handleBet(this, playerId, amount);
+
+  void fold(int turnIndex)=>
+      handleFold(this, turnIndex);
 }

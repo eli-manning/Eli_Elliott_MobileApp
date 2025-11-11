@@ -177,6 +177,10 @@ Future<void> _syncGamePlayerChips(
   }
 }
 
+void handleFold(GameController controller, int turnIndex ){
+  
+}
+
 /// Immutable summary of a bet mutation.
 class _BetUpdate {
   const _BetUpdate({
