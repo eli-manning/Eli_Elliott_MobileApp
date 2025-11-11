@@ -45,9 +45,9 @@ class GameScreen extends ConsumerWidget {
     );
     final role = me[FS_KEY_ROLE] ?? 'Player';
     final showPlayButton =
-        role == 'Dealer' ||
+        (role == 'Dealer' ||
         role == 'Dealer / Small Blind' ||
-        state.gameOwnerId == profile.uid;
+        state.gameOwnerId == profile.uid) && state.stage == GameStage.pregame;
     final stageDisplay = gameStageToDisplay(state.stage);
 
     return PopScope(

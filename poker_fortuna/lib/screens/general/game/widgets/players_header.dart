@@ -68,6 +68,7 @@ class _PlayerBadge extends StatelessWidget {
     final name = ((data[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '').trim();
     final uid = (data[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
     final role = (data[FS_KEY_ROLE] as String?) ?? '';
+    final chips = (data[FS_KEY_CHIPS] as num?)?.toInt();
 
     final displayName = name.isEmpty ? 'Player' : name;
     final color = _roleColor(role, scheme);
@@ -116,6 +117,13 @@ class _PlayerBadge extends StatelessWidget {
                 ),
               ),
               Text(role.isEmpty ? 'Active' : role, style: textTheme.bodySmall),
+              Text(
+                '${chips ?? 0} chips',
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ],
           ),
           const SizedBox(width: 8),

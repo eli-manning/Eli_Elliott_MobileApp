@@ -41,6 +41,8 @@ class DbGames {
     bool allowRebuys = true,
     String? notes,
   }) async {
+    final minBuyInInt = minBuyIn?.toInt() ?? 0;
+
     final payload = <String, dynamic>{
       FS_KEY_OWNER: profile.uid,
       FS_KEY_CREATED_BY: profile.uid,
@@ -52,6 +54,7 @@ class DbGames {
           FS_KEY_PLAYER_USER_ID: profile.uid,
           FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
           FS_KEY_PLAYER_ACTIVE: true,
+          FS_KEY_CHIPS: minBuyInInt,
         },
       },
     };
@@ -179,6 +182,8 @@ class DbGames {
     // Fetch current players
     final snapshot = await gameRef.get();
     final data = snapshot.data();
+    final int minBuyIn =
+        (data?[FS_KEY_GAME_MIN_BUY_IN] as num?)?.toInt() ?? 0;
 
     final existingPlayers = <String, Map<String, dynamic>>{};
 
@@ -214,6 +219,7 @@ class DbGames {
       FS_KEY_PLAYER_USER_ID: player.uid,
       FS_KEY_PLAYER_DISPLAY_NAME: player.wholeName,
       FS_KEY_PLAYER_ACTIVE: true,
+      FS_KEY_CHIPS: minBuyIn,
     };
 
     final hasExisting = existingPlayers.containsKey(player.uid);
@@ -223,6 +229,7 @@ class DbGames {
       );
       updatedPlayer[FS_KEY_PLAYER_DISPLAY_NAME] = player.wholeName;
       updatedPlayer[FS_KEY_PLAYER_ACTIVE] = true;
+      updatedPlayer[FS_KEY_CHIPS] ??= minBuyIn;
       existingPlayers[player.uid] = updatedPlayer;
     } else {
       existingPlayers[player.uid] = Map<String, dynamic>.from(newPlayer);
