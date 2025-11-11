@@ -303,6 +303,7 @@ _PlayersPayload _buildPlayersPayload({
       FS_KEY_BET_AMOUNT: 0,
       FS_KEY_CHIPS: chipsLookup[uid] ?? 0,
       FS_KEY_PLAYER_CARDS: cards.map((c) => c.toJson()).toList(),
+      FS_KEY_HAS_FOLDED: false,
     });
   }
 

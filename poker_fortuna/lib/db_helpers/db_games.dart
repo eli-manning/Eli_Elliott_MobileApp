@@ -40,37 +40,30 @@ class DbGames {
     double? bigBlind,
     bool allowRebuys = true,
     String? notes,
-  }) =>
-      _createGame(
-        games: _games,
-        profile: profile,
-        name: name,
-        minBuyIn: minBuyIn,
-        maxPlayers: maxPlayers,
-        smallBlind: smallBlind,
-        bigBlind: bigBlind,
-        allowRebuys: allowRebuys,
-        notes: notes,
-      );
+  }) => _createGame(
+    games: _games,
+    profile: profile,
+    name: name,
+    minBuyIn: minBuyIn,
+    maxPlayers: maxPlayers,
+    smallBlind: smallBlind,
+    bigBlind: bigBlind,
+    allowRebuys: allowRebuys,
+    notes: notes,
+  );
 
   /// Marks a player inactive; closes the game if they were last to leave.
   static Future<void> leaveGame({
     required String gameId,
     required String userId,
-  }) =>
-      _leaveGame(_games, _db, gameId, userId);
+  }) => _leaveGame(_games, _db, gameId, userId);
 
   /// Adds or re-activates a player and withdraws the min buy-in if required.
   static Future<void> addPlayerToGame({
     required String gameId,
     required ProviderUserProfile player,
   }) =>
-      _addPlayerToGame(
-        games: _games,
-        db: _db,
-        gameId: gameId,
-        player: player,
-      );
+      _addPlayerToGame(games: _games, db: _db, gameId: gameId, player: player);
 
   /// Updates core game-level settings.
   static Future<void> updateGameSettings({
@@ -83,19 +76,18 @@ class DbGames {
     required double bigBlind,
     required bool allowRebuys,
     String? notes,
-  }) =>
-      _updateGameSettings(
-        games: _games,
-        gameId: gameId,
-        ownerUserId: ownerUserId,
-        name: name,
-        minBuyIn: minBuyIn,
-        maxPlayers: maxPlayers,
-        smallBlind: smallBlind,
-        bigBlind: bigBlind,
-        allowRebuys: allowRebuys,
-        notes: notes,
-      );
+  }) => _updateGameSettings(
+    games: _games,
+    gameId: gameId,
+    ownerUserId: ownerUserId,
+    name: name,
+    minBuyIn: minBuyIn,
+    maxPlayers: maxPlayers,
+    smallBlind: smallBlind,
+    bigBlind: bigBlind,
+    allowRebuys: allowRebuys,
+    notes: notes,
+  );
 
   /// Round helpers.
   static Future<String> addRound({
@@ -107,18 +99,17 @@ class DbGames {
     required int dealerIndex,
     required int smallBlindIndex,
     required int bigBlindIndex,
-  }) =>
-      _addRound(
-        games: _games,
-        gameId: gameId,
-        roundNumber: roundNumber,
-        stage: stage,
-        players: players,
-        tableCards: tableCards,
-        dealerIndex: dealerIndex,
-        smallBlindIndex: smallBlindIndex,
-        bigBlindIndex: bigBlindIndex,
-      );
+  }) => _addRound(
+    games: _games,
+    gameId: gameId,
+    roundNumber: roundNumber,
+    stage: stage,
+    players: players,
+    tableCards: tableCards,
+    dealerIndex: dealerIndex,
+    smallBlindIndex: smallBlindIndex,
+    bigBlindIndex: bigBlindIndex,
+  );
 
   static Future<void> updateRound({
     required String gameId,
@@ -127,33 +118,36 @@ class DbGames {
     required List<Map<String, dynamic>> players,
     required List<Map<String, dynamic>> tableCards,
     int? turnIndex,
-  }) =>
-      _updateRound(
-        games: _games,
-        gameId: gameId,
-        roundId: roundId,
-        stage: stage,
-        players: players,
-        tableCards: tableCards,
-        turnIndex: turnIndex,
-      );
+  }) => _updateRound(
+    games: _games,
+    gameId: gameId,
+    roundId: roundId,
+    stage: stage,
+    players: players,
+    tableCards: tableCards,
+    turnIndex: turnIndex,
+  );
 
   static Future<void> nextPlayerTurn({
     required String gameId,
     required String roundId,
     required int nextTurnIndex,
-  }) =>
-      _nextPlayerTurn(
-        games: _games,
-        gameId: gameId,
-        roundId: roundId,
-        nextTurnIndex: nextTurnIndex,
-      );
+  }) => _nextPlayerTurn(
+    games: _games,
+    gameId: gameId,
+    roundId: roundId,
+    nextTurnIndex: nextTurnIndex,
+  );
 
   /// Chip accounting helper, exposed for other controllers.
   static Future<int?> deductFromProfile({
     required String userId,
     required int amount,
-  }) =>
-      _deductChipsFromProfile(_db, userId, amount);
+  }) => _deductChipsFromProfile(_db, userId, amount);
+
+  static Future<void> foldPlayer({
+    required String gameId,
+    required String roundId,
+    required int turnIndex,
+  }) => _foldPlayer(gameId: gameId, roundId: roundId, turnIndex: turnIndex);
 }

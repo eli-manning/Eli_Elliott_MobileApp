@@ -46,8 +46,7 @@ Future<void> _addPlayerToGame({
   final gameRef = games.doc(gameId);
   final snapshot = await gameRef.get();
   final data = snapshot.data();
-  final int minBuyIn =
-      (data?[FS_KEY_GAME_MIN_BUY_IN] as num?)?.toInt() ?? 0;
+  final int minBuyIn = (data?[FS_KEY_GAME_MIN_BUY_IN] as num?)?.toInt() ?? 0;
 
   final existingPlayers = _normalizePlayers(data?[FS_KEY_PLAYERS]);
 
@@ -59,7 +58,8 @@ Future<void> _addPlayerToGame({
   };
 
   final hasExisting = existingPlayers.containsKey(player.uid);
-  final bool isCurrentlyActive = hasExisting &&
+  final bool isCurrentlyActive =
+      hasExisting &&
       (existingPlayers[player.uid]?[FS_KEY_PLAYER_ACTIVE] != false);
   final bool shouldCollectBuyIn = minBuyIn > 0 && !isCurrentlyActive;
 
@@ -75,8 +75,9 @@ Future<void> _addPlayerToGame({
   }
 
   if (hasExisting) {
-    final updatedPlayer =
-        Map<String, dynamic>.from(existingPlayers[player.uid]!);
+    final updatedPlayer = Map<String, dynamic>.from(
+      existingPlayers[player.uid]!,
+    );
     updatedPlayer[FS_KEY_PLAYER_DISPLAY_NAME] = player.wholeName;
     updatedPlayer[FS_KEY_PLAYER_ACTIVE] = true;
     if (shouldCollectBuyIn) {
@@ -113,9 +114,7 @@ Map<String, Map<String, dynamic>> _normalizePlayers(dynamic rawPlayers) {
       if (value is Map<String, dynamic>) {
         players[key] = Map<String, dynamic>.from(value);
       } else if (value is Map) {
-        players[key] = Map<String, dynamic>.from(
-          value.cast<String, dynamic>(),
-        );
+        players[key] = Map<String, dynamic>.from(value.cast<String, dynamic>());
       }
     });
   } else if (rawPlayers is List) {
@@ -133,4 +132,30 @@ Map<String, Map<String, dynamic>> _normalizePlayers(dynamic rawPlayers) {
   }
 
   return players;
+}
+
+Future<void> _foldPlayer({
+  required String gameId,
+  required String roundId,
+  required int turnIndex,
+}) async {
+  final roundRef = FirebaseFirestore.instance
+      .collection(FS_COL_GAMES)
+      .doc(gameId)
+      .collection(FS_SUBCOL_ROUNDS)
+      .doc(roundId);
+
+  final snapshot = await roundRef.get();
+  if (!snapshot.exists) return;
+
+  final data = snapshot.data();
+  if (data == null) return;
+
+  final players = List<Map<String, dynamic>>.from(data[FS_KEY_PLAYERS] ?? []);
+
+  if (turnIndex < 0 || turnIndex >= players.length) return;
+
+  players[turnIndex][FS_KEY_HAS_FOLDED] = true;
+
+  await roundRef.update({FS_KEY_PLAYERS: players});
 }

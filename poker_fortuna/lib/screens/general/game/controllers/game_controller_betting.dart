@@ -1,11 +1,7 @@
 part of 'game_controller.dart';
 
 /// Top-level bet handler used by the UI.
-void handleBet(
-  GameController controller,
-  String playerId,
-  int amount,
-) {
+void handleBet(GameController controller, String playerId, int amount) {
   if (amount <= 0) return;
 
   final betUpdate = _prepareBetUpdate(controller, playerId, amount);
@@ -17,8 +13,7 @@ void handleBet(
   currentBets[playerId] = previousBet + betAmount;
 
   final newPot = controller.viewState.potAmount + betAmount;
-  final newCurrentBet =
-      currentBets.values.fold(0, (a, b) => a > b ? a : b);
+  final newCurrentBet = currentBets.values.fold(0, (a, b) => a > b ? a : b);
 
   final playersWithBetAmounts = betUpdate.playersWithRoles.map((player) {
     final updated = Map<String, dynamic>.from(player);
@@ -29,13 +24,15 @@ void handleBet(
     return updated;
   }).toList();
 
-  controller.setViewState(controller.viewState.copyWith(
-    playersWithRoles: playersWithBetAmounts,
-    currentRoundPlayersMeta: betUpdate.roundMeta,
-    playerBets: currentBets,
-    potAmount: newPot,
-    currentBetAmount: newCurrentBet,
-  ));
+  controller.setViewState(
+    controller.viewState.copyWith(
+      playersWithRoles: playersWithBetAmounts,
+      currentRoundPlayersMeta: betUpdate.roundMeta,
+      playerBets: currentBets,
+      potAmount: newPot,
+      currentBetAmount: newCurrentBet,
+    ),
+  );
 
   unawaited(
     _syncGamePlayerChips(controller, playerId, betUpdate.remainingChips),
@@ -177,8 +174,12 @@ Future<void> _syncGamePlayerChips(
   }
 }
 
-void handleFold(GameController controller, int turnIndex ){
-  
+void handleFold(GameController controller, int turnIndex) {
+  DbGames.foldPlayer(
+    gameId: controller.viewState.activeGameId!,
+    roundId: controller.viewState.currentRoundId!,
+    turnIndex: turnIndex,
+  );
 }
 
 /// Immutable summary of a bet mutation.
