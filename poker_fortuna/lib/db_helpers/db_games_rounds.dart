@@ -22,6 +22,7 @@ Future<String> _addRound({
     FS_KEY_SMALL_BLIND_INDEX: smallBlindIndex,
     FS_KEY_BIG_BLIND_INDEX: bigBlindIndex,
     FS_KEY_TURN_INDEX: smallBlindIndex,
+    FS_KEY_TURNS_LEFT: players.length,
   });
   return docRef.id;
 }
@@ -33,20 +34,33 @@ Future<void> _updateRound({
   required String stage,
   required List<Map<String, dynamic>> players,
   required List<Map<String, dynamic>> tableCards,
+  int? dealerIndex,
+  int? smallBlindIndex,
+  int? bigBlindIndex,
   int? turnIndex,
+  int? turnsLeft,
 }) async {
-  final roundRef = games
-      .doc(gameId)
-      .collection(FS_SUBCOL_ROUNDS)
-      .doc(roundId);
+  final roundRef = games.doc(gameId).collection(FS_SUBCOL_ROUNDS).doc(roundId);
 
   final payload = <String, dynamic>{
     FS_KEY_ROUND_STAGE: stage,
     FS_KEY_PLAYERS: players,
     FS_KEY_TABLE_CARDS: tableCards,
   };
+  if (dealerIndex != null) {
+    payload[FS_KEY_DEALER_INDEX] = dealerIndex;
+  }
+  if (smallBlindIndex != null) {
+    payload[FS_KEY_SMALL_BLIND_INDEX] = smallBlindIndex;
+  }
+  if (bigBlindIndex != null) {
+    payload[FS_KEY_BIG_BLIND_INDEX] = bigBlindIndex;
+  }
   if (turnIndex != null) {
     payload[FS_KEY_TURN_INDEX] = turnIndex;
+  }
+  if (turnsLeft != null) {
+    payload[FS_KEY_TURNS_LEFT] = turnsLeft;
   }
 
   await roundRef.update(payload);
@@ -57,12 +71,12 @@ Future<void> _nextPlayerTurn({
   required String gameId,
   required String roundId,
   required int nextTurnIndex,
+  int? turnsLeft,
 }) async {
-  final roundRef = games
-      .doc(gameId)
-      .collection(FS_SUBCOL_ROUNDS)
-      .doc(roundId);
-  await roundRef.update({
-    FS_KEY_TURN_INDEX: nextTurnIndex,
-  });
+  final roundRef = games.doc(gameId).collection(FS_SUBCOL_ROUNDS).doc(roundId);
+  final payload = <String, dynamic>{FS_KEY_TURN_INDEX: nextTurnIndex};
+  if (turnsLeft != null) {
+    payload[FS_KEY_TURNS_LEFT] = turnsLeft;
+  }
+  await roundRef.update(payload);
 }

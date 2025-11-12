@@ -10,6 +10,7 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:csc322_starter_app/providers/provider_user_profile.dart';
+import 'package:csc322_starter_app/screens/general/game/controllers/game_controller.dart';
 
 import 'firestore_keys.dart';
 
@@ -117,7 +118,11 @@ class DbGames {
     required String stage,
     required List<Map<String, dynamic>> players,
     required List<Map<String, dynamic>> tableCards,
+    int? dealerIndex,
+    int? smallBlindIndex,
+    int? bigBlindIndex,
     int? turnIndex,
+    int? turnsLeft,
   }) => _updateRound(
     games: _games,
     gameId: gameId,
@@ -125,18 +130,24 @@ class DbGames {
     stage: stage,
     players: players,
     tableCards: tableCards,
+    dealerIndex: dealerIndex,
+    smallBlindIndex: smallBlindIndex,
+    bigBlindIndex: bigBlindIndex,
     turnIndex: turnIndex,
+    turnsLeft: turnsLeft,
   );
 
   static Future<void> nextPlayerTurn({
     required String gameId,
     required String roundId,
     required int nextTurnIndex,
+    int? turnsLeft,
   }) => _nextPlayerTurn(
     games: _games,
     gameId: gameId,
     roundId: roundId,
     nextTurnIndex: nextTurnIndex,
+    turnsLeft: turnsLeft,
   );
 
   /// Chip accounting helper, exposed for other controllers.

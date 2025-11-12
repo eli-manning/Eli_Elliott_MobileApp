@@ -158,4 +158,7 @@ Future<void> _foldPlayer({
   players[turnIndex][FS_KEY_HAS_FOLDED] = true;
 
   await roundRef.update({FS_KEY_PLAYERS: players});
+  final turnsLeft = data[FS_KEY_TURNS_LEFT] - 1;
+  await roundRef.update({FS_KEY_TURNS_LEFT: turnsLeft});
+
 }

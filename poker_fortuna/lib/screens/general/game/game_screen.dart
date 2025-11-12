@@ -47,7 +47,7 @@ class GameScreen extends ConsumerWidget {
     final showPlayButton =
         (role == 'Dealer' ||
         role == 'Dealer / Small Blind' ||
-        state.gameOwnerId == profile.uid) ;
+        state.gameOwnerId == profile.uid) && state.stage == GameStage.pregame;
     final stageDisplay = gameStageToDisplay(state.stage);
 
     return PopScope(
@@ -178,8 +178,8 @@ class GameScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      TextButton(onPressed: (){
-                        controller.fold(state.currentTurnIndex);
+                      TextButton(onPressed: () async {
+                        await controller.fold(context, state.currentTurnIndex);
                       }, child: Text('Fold')),
                       SizedBox(
                         width: 80,
@@ -195,7 +195,7 @@ class GameScreen extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
                           final amount = int.tryParse(betController.text) ?? 0;
                           if (amount > 0) {
                             controller.placeBet(
@@ -203,7 +203,7 @@ class GameScreen extends ConsumerWidget {
                               amount,
                             );
                             betController.clear();
-                            controller.nextTurn();
+                            await controller.nextTurn(context);
                           }
                         },
                         child: const Text('Bet'),

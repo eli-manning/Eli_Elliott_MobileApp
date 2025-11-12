@@ -10,23 +10,29 @@ Future<bool> startNewRound({
     profile: profile,
     context: context,
   );
-  final orderedPlayers =
-      orderPlayersForRoundInternal(controller, activePlayers);
+  final orderedPlayers = orderPlayersForRoundInternal(
+    controller,
+    activePlayers,
+  );
 
   final cardsNeeded = orderedPlayers.length * 2 + 5;
   if (!_ensureDeckHasCards(controller, cardsNeeded, context)) {
     return false;
   }
 
+  final reusableRoundId = controller.viewState.currentRoundId;
   controller._clear();
-  controller.setViewState(controller.viewState.copyWith(
-    currentRoundPlayersMeta: orderedPlayers,
-    currentRoundHands: {},
-    hasDealt: true,
-    revealedTableCards: 0,
-    stage: GameStage.preflop,
-    currentRoundId: () => null,
-  ));
+  controller.setViewState(
+    controller.viewState.copyWith(
+      currentRoundPlayersMeta: orderedPlayers,
+      currentRoundHands: {},
+      hasDealt: true,
+      revealedTableCards: 0,
+      stage: GameStage.preflop,
+      currentRoundId: () => reusableRoundId,
+      turnsRemaining: orderedPlayers.length,
+    ),
+  );
 
   final roundHands = _dealHoleCards(
     controller: controller,
@@ -35,7 +41,9 @@ Future<bool> startNewRound({
   );
   if (roundHands == null) return false;
 
-  controller.setViewState(controller.viewState.copyWith(currentRoundHands: roundHands));
+  controller.setViewState(
+    controller.viewState.copyWith(currentRoundHands: roundHands),
+  );
   controller._ref
       .read(playerHandProvider.notifier)
       .replaceWith(roundHands[profile.uid] ?? []);
@@ -51,11 +59,20 @@ Future<void> persistRound({
   required bool createNewRound,
   required ProviderUserProfile profile,
 }) async {
-  final tableCards =
-      List<PokerCard>.from(controller._ref.read(tableCardProvider));
-  final playerCards =
-      List<PokerCard>.from(controller._ref.read(playerHandProvider));
-  if (tableCards.isEmpty && playerCards.isEmpty) return;
+  // Allow "empty" writes when we are intentionally creating a NEW pregame round.
+  final creatingEmptyPregame =
+      createNewRound && controller.viewState.stage == GameStage.pregame;
+
+  final tableCards = List<PokerCard>.from(
+    controller._ref.read(tableCardProvider),
+  );
+  final playerCards = List<PokerCard>.from(
+    controller._ref.read(playerHandProvider),
+  );
+
+  // For normal updates (not pregame), skip if there's nothing to write
+  if (!creatingEmptyPregame && tableCards.isEmpty && playerCards.isEmpty)
+    return;
 
   controller.setViewState(controller.viewState.copyWith(isSavingRound: true));
 
@@ -63,12 +80,44 @@ Future<void> persistRound({
     final gameId = await _ensureActiveGame(controller, profile);
     if (gameId == null) return;
 
+    // BRAND-NEW EMPTY PREGAME ROUND (does not overwrite the finished river round)
+    if (creatingEmptyPregame) {
+      final roundId = await DbGames.addRound(
+        gameId: gameId,
+        roundNumber: controller.viewState.nextRoundNumber,
+        stage: gameStageToKey(GameStage.pregame),
+        players: const [], // no players payload yet
+        tableCards: const [], // empty board
+        dealerIndex: -1,
+        smallBlindIndex: -1,
+        bigBlindIndex: -1,
+      );
+
+      controller.setViewState(
+        controller.viewState.copyWith(
+          currentRoundId: () => roundId,
+          lastSavedRoundId: () => roundId,
+          nextRoundNumber: controller.viewState.nextRoundNumber + 1,
+          currentTurnIndex: -1,
+          turnsRemaining: 0,
+        ),
+      );
+
+      Snackbar.show(
+        SnackbarDisplayType.SB_SUCCESS,
+        'Opened pregame for next round.',
+        context,
+      );
+      return;
+    }
+
+    // ------- Normal (non-pregame) create/update flow below -------
+
     final payload = _buildPlayersPayload(
       controller: controller,
       profile: profile,
       playerCards: playerCards,
     );
-
     final tablePayload = _tablePayload(
       tableCards,
       controller.viewState.revealedTableCards,
@@ -86,7 +135,10 @@ Future<void> persistRound({
     final roleInfo = _roleInfo(
       controller: controller,
       playerCount: payload.players.length,
-      createNewRound: createNewRound,
+    );
+    final players = await fetchActivePlayers(
+      controller: controller,
+      profile: profile,
     );
 
     final stageString = gameStageToKey(controller.viewState.stage);
@@ -101,11 +153,14 @@ Future<void> persistRound({
         smallBlindIndex: roleInfo.smallBlindIndex,
         bigBlindIndex: roleInfo.bigBlindIndex,
       );
-      controller.setViewState(controller.viewState.copyWith(
-        currentRoundId: () => roundId,
-        lastSavedRoundId: () => roundId,
-        nextRoundNumber: controller.viewState.nextRoundNumber + 1,
-      ));
+      controller.setViewState(
+        controller.viewState.copyWith(
+          currentRoundId: () => roundId,
+          lastSavedRoundId: () => roundId,
+          nextRoundNumber: controller.viewState.nextRoundNumber + 1,
+          turnsRemaining: players.length,
+        ),
+      );
       Snackbar.show(
         SnackbarDisplayType.SB_SUCCESS,
         'Started round ${controller.viewState.nextRoundNumber - 1} for game $gameId.',
@@ -118,16 +173,23 @@ Future<void> persistRound({
         stage: stageString,
         players: payload.players,
         tableCards: tablePayload,
+        dealerIndex: roleInfo.dealerIndex,
+        smallBlindIndex: roleInfo.smallBlindIndex,
+        bigBlindIndex: roleInfo.bigBlindIndex,
         turnIndex: roleInfo.smallBlindIndex,
+        turnsLeft: payload.players.length,
       );
       await DbGames.nextPlayerTurn(
         gameId: gameId,
         roundId: controller.viewState.currentRoundId!,
         nextTurnIndex: roleInfo.smallBlindIndex,
+        turnsLeft: payload.players.length,
       );
-      controller.setViewState(controller.viewState.copyWith(
-        lastSavedRoundId: () => controller.viewState.currentRoundId,
-      ));
+      controller.setViewState(
+        controller.viewState.copyWith(
+          lastSavedRoundId: () => controller.viewState.currentRoundId,
+        ),
+      );
       Snackbar.show(
         SnackbarDisplayType.SB_INFO,
         'Updated round ${controller.viewState.nextRoundNumber - 1} to stage ${gameStageToDisplay(controller.viewState.stage)}.',
@@ -135,11 +197,14 @@ Future<void> persistRound({
       );
     }
 
-    controller.setViewState(controller.viewState.copyWith(
-      currentRoundPlayersMeta: payload.meta,
-      currentRoundHands: payload.roundHands,
-      currentTurnIndex: roleInfo.smallBlindIndex,
-    ));
+    controller.setViewState(
+      controller.viewState.copyWith(
+        currentRoundPlayersMeta: payload.meta,
+        currentRoundHands: payload.roundHands,
+        currentTurnIndex: roleInfo.smallBlindIndex,
+        turnsRemaining: payload.players.length,
+      ),
+    );
   } catch (e) {
     Snackbar.show(
       SnackbarDisplayType.SB_ERROR,
@@ -147,11 +212,16 @@ Future<void> persistRound({
       context,
     );
   } finally {
-    controller.setViewState(controller.viewState.copyWith(isSavingRound: false));
+    controller.setViewState(
+      controller.viewState.copyWith(isSavingRound: false),
+    );
   }
 }
 
-void advanceTurn(GameController controller) {
+Future<void> advanceTurn(
+  GameController controller,
+  BuildContext context,
+) async {
   final players = controller.viewState.currentRoundPlayersMeta;
   if (players.isEmpty) return;
 
@@ -163,13 +233,34 @@ void advanceTurn(GameController controller) {
   final base = currentIndex >= 0 ? currentIndex : -1;
   final nextIndex = (base + 1) % players.length;
 
-  controller.setViewState(controller.viewState.copyWith(currentTurnIndex: nextIndex));
-
-  DbGames.nextPlayerTurn(
+  final remainingTurns = _calculateTurnsRemaining(
+    players.length,
+    controller.viewState.turnsRemaining,
+  );
+  controller.setViewState(
+    controller.viewState.copyWith(
+      currentTurnIndex: nextIndex,
+      turnsRemaining: remainingTurns,
+    ),
+  );
+  if (remainingTurns <= 0) {
+    // Round is complete. If we were on the river, handlePlayPressed()
+    // will open a NEW empty pregame round (leaving finished round intact).
+    await controller.handlePlayPressed(context);
+  }
+  await DbGames.nextPlayerTurn(
     gameId: gameId,
     roundId: roundId,
     nextTurnIndex: nextIndex,
+    turnsLeft: controller.viewState.turnsRemaining,
   );
+}
+
+int _calculateTurnsRemaining(int playerCount, int currentRemaining) {
+  if (playerCount <= 0) return 0;
+  if (currentRemaining <= 0) return 0;
+  final next = currentRemaining - 1;
+  return next < 0 ? 0 : next;
 }
 
 /// Makes sure enough cards remain in the deck to deal the next round.
@@ -248,10 +339,12 @@ Future<String?> _ensureActiveGame(
   final createdGameId = await DbGames.createGame(profile: profile);
   controller._listenToRound(createdGameId);
   await controller._listenToGame(createdGameId);
-  controller.setViewState(controller.viewState.copyWith(
-    activeGameId: () => createdGameId,
-    gameOwnerId: () => profile.uid,
-  ));
+  controller.setViewState(
+    controller.viewState.copyWith(
+      activeGameId: () => createdGameId,
+      gameOwnerId: () => profile.uid,
+    ),
+  );
   return createdGameId;
 }
 
@@ -298,8 +391,7 @@ _PlayersPayload _buildPlayersPayload({
     final cards = roundHands[uid] ?? <PokerCard>[];
     playersPayload.add({
       FS_KEY_PLAYER_USER_ID: uid,
-      FS_KEY_PLAYER_DISPLAY_NAME:
-          entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
+      FS_KEY_PLAYER_DISPLAY_NAME: entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
       FS_KEY_BET_AMOUNT: 0,
       FS_KEY_CHIPS: chipsLookup[uid] ?? 0,
       FS_KEY_PLAYER_CARDS: cards.map((c) => c.toJson()).toList(),
@@ -311,8 +403,9 @@ _PlayersPayload _buildPlayersPayload({
     if (seen.contains(entry.key)) continue;
     playersPayload.add({
       FS_KEY_PLAYER_USER_ID: entry.key,
-      FS_KEY_PLAYER_DISPLAY_NAME:
-          entry.key == profile.uid ? profile.wholeName : '',
+      FS_KEY_PLAYER_DISPLAY_NAME: entry.key == profile.uid
+          ? profile.wholeName
+          : '',
       FS_KEY_CHIPS: chipsLookup[entry.key] ?? 0,
       FS_KEY_PLAYER_CARDS: entry.value.map((c) => c.toJson()).toList(),
     });
@@ -332,10 +425,7 @@ List<Map<String, dynamic>> _tablePayload(
 ) {
   return cards.asMap().entries.map((entry) {
     final card = entry.value;
-    return {
-      ...card.toJson(),
-      FS_KEY_CARD_REVEALED: entry.key < revealedCount,
-    };
+    return {...card.toJson(), FS_KEY_CARD_REVEALED: entry.key < revealedCount};
   }).toList();
 }
 
@@ -343,15 +433,12 @@ List<Map<String, dynamic>> _tablePayload(
 _RoleInfo _roleInfo({
   required GameController controller,
   required int playerCount,
-  required bool createNewRound,
 }) {
-  final updatingExistingRound =
-      !createNewRound &&
-      controller.viewState.currentRoundId != null &&
-      controller.viewState.nextRoundNumber > 1;
-  final effectiveRoundNumber = updatingExistingRound
-      ? controller.viewState.nextRoundNumber - 1
-      : controller.viewState.nextRoundNumber;
+  final nextRoundNumber = controller.viewState.nextRoundNumber;
+  final hasExistingRound = controller.viewState.currentRoundId != null;
+  final effectiveRoundNumber = hasExistingRound && nextRoundNumber > 1
+      ? nextRoundNumber - 1
+      : (nextRoundNumber <= 0 ? 1 : nextRoundNumber);
 
   final dealerIndex = (effectiveRoundNumber - 1) % playerCount;
   final twoPlayerTable = playerCount == 2;
@@ -362,8 +449,8 @@ _RoleInfo _roleInfo({
       ? (twoPlayerTable
             ? (dealerIndex + 1) % playerCount
             : playerCount >= 3
-                ? (effectiveRoundNumber + 1) % playerCount
-                : effectiveRoundNumber % playerCount)
+            ? (effectiveRoundNumber + 1) % playerCount
+            : effectiveRoundNumber % playerCount)
       : -1;
 
   return _RoleInfo(

@@ -38,41 +38,16 @@ Future<List<Map<String, dynamic>>> fetchActivePlayers({
     final data = doc.data();
     if (data == null) return fallback;
 
-    final rawPlayers = data[FS_KEY_PLAYERS];
-    final activePlayers = <Map<String, dynamic>>[];
-
     final gameData = data;
     final minBuyIn = parseToInt(
       gameData[FS_KEY_GAME_MIN_BUY_IN],
       fallback: 0,
     );
 
-    if (rawPlayers is List) {
-      for (final value in rawPlayers) {
-        if (value is! Map) continue;
-        _maybeAddActivePlayer(
-          entry: Map<String, dynamic>.from(value.cast<String, dynamic>()),
-          minBuyIn: minBuyIn,
-          target: activePlayers,
-        );
-      }
-    } else if (rawPlayers is Map) {
-      rawPlayers.forEach((key, value) {
-        if (value is! Map) return;
-        final entry = Map<String, dynamic>.from(
-          value.cast<String, dynamic>(),
-        );
-        entry.putIfAbsent(FS_KEY_PLAYER_USER_ID, () => key);
-        _maybeAddActivePlayer(
-          entry: entry,
-          minBuyIn: minBuyIn,
-          target: activePlayers,
-        );
-      });
-    } else {
-      return fallback;
-    }
-
+    final activePlayers = _activePlayersFromRaw(
+      data[FS_KEY_PLAYERS],
+      minBuyIn,
+    );
     return activePlayers.isEmpty ? fallback : activePlayers;
   } catch (_) {
     if (context != null) {
@@ -143,4 +118,37 @@ void _maybeAddActivePlayer({
         entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
     FS_KEY_CHIPS: chips,
   });
+}
+
+List<Map<String, dynamic>> _activePlayersFromRaw(
+  dynamic rawPlayers,
+  int minBuyIn,
+) {
+  final activePlayers = <Map<String, dynamic>>[];
+
+  if (rawPlayers is List) {
+    for (final value in rawPlayers) {
+      if (value is! Map) continue;
+      _maybeAddActivePlayer(
+        entry: Map<String, dynamic>.from(value.cast<String, dynamic>()),
+        minBuyIn: minBuyIn,
+        target: activePlayers,
+      );
+    }
+  } else if (rawPlayers is Map) {
+    rawPlayers.forEach((key, value) {
+      if (value is! Map) return;
+      final entry = Map<String, dynamic>.from(
+        value.cast<String, dynamic>(),
+      );
+      entry.putIfAbsent(FS_KEY_PLAYER_USER_ID, () => key);
+      _maybeAddActivePlayer(
+        entry: entry,
+        minBuyIn: minBuyIn,
+        target: activePlayers,
+      );
+    });
+  }
+
+  return activePlayers;
 }

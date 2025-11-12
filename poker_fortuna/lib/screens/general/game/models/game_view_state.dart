@@ -20,6 +20,7 @@ class GameViewState {
     this.playerBets = const {},
     this.currentBetAmount = 0,
     this.potAmount = 0,
+    this.turnsRemaining = 0,
   });
 
   final bool hasDealt;
@@ -38,6 +39,7 @@ class GameViewState {
   final Map<String, int> playerBets;
   final int currentBetAmount;
   final int potAmount;
+  final int turnsRemaining;
 
   GameViewState copyWith({
     bool? hasDealt,
@@ -56,6 +58,7 @@ class GameViewState {
     Map<String, int>? playerBets,
     int? currentBetAmount,
     int? potAmount,
+    int? turnsRemaining,
   }) {
     return GameViewState(
       hasDealt: hasDealt ?? this.hasDealt,
@@ -79,6 +82,7 @@ class GameViewState {
       playerBets: playerBets ?? this.playerBets,
       currentBetAmount: currentBetAmount ?? this.currentBetAmount,
       potAmount: potAmount ?? this.potAmount,
+      turnsRemaining: turnsRemaining ?? this.turnsRemaining,
     );
   }
 
