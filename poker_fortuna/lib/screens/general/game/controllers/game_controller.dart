@@ -91,15 +91,35 @@ class GameController extends StateNotifier<GameViewState> {
       return;
     }
 
-    bool createNewRound = false; // tracks if we just created a new round
+    bool createNewRound =
+        state.currentRoundId == null; // default to creating only if needed
 
-    // If never dealt yet OR we’re at river, start a brand new round
-    if (!state.hasDealt || state.stage == GameStage.river) {
+    // If never dealt yet, start a brand new round
+    if (!state.hasDealt) {
       final started = await _startNewRound(context, profile);
       if (!started) return; // abort on failure (e.g., not enough cards)
-      createNewRound = true;
     }
-    // Otherwise progress through street sequence: preflop -> flop -> turn -> river
+    // River completed → open a NEW empty pregame round (do NOT overwrite the finished round)
+    else if (state.stage == GameStage.river) {
+      // mark pregame in local state so _persistRound creates a new empty round
+      state = state.copyWith(
+        stage: GameStage.pregame,
+        hasDealt: false,
+        revealedTableCards: 0,
+        currentTurnIndex: -1,
+        turnsRemaining: 0,
+      );
+      await _persistRound(
+        context: context,
+        createNewRound:
+            true, // <-- key change: create a brand-new pregame round
+        profile: profile,
+      );
+      _clear(); // clear local providers after we opened the empty pregame round
+      await _refreshPregamePlayers();
+      return; // nothing else to do
+    }
+    // Otherwise progress through street sequence: preflop -> flop -> turn
     else if (state.stage == GameStage.preflop) {
       // Reveal 3 cards (the flop) if not already revealed
       state = state.copyWith(
@@ -237,8 +257,7 @@ class GameController extends StateNotifier<GameViewState> {
   }
 
   /// Attach a live listener to the game document to keep owner in sync.
-  Future<void> _listenToGame(String gameId) =>
-      attachGameListener(this, gameId);
+  Future<void> _listenToGame(String gameId) => attachGameListener(this, gameId);
 
   /// Attach a live listener to the latest round subcollection for this game.
   /// Keeps table cards, player hands/meta, stage, roles, etc., in sync.
@@ -250,8 +269,7 @@ class GameController extends StateNotifier<GameViewState> {
 
   /// Fetch and cache owner for a given game.
   /// Returns the owner id or the existing state value on failure.
-  Future<String?> _loadGameOwner(String gameId) =>
-      fetchGameOwner(this, gameId);
+  Future<String?> _loadGameOwner(String gameId) => fetchGameOwner(this, gameId);
 
   /// Server-side request to remove current user from the game’s player list.
   Future<void> _leaveGameIfAny() => leaveGameIfNeeded(this);
@@ -261,19 +279,26 @@ class GameController extends StateNotifier<GameViewState> {
     required ProviderUserProfile profile,
     BuildContext? context,
   }) =>
-      fetchActivePlayers(
-        controller: this,
-        profile: profile,
-        context: context,
-      );
+      fetchActivePlayers(controller: this, profile: profile, context: context);
+
+  Future<void> _refreshPregamePlayers() async {
+    if (state.stage != GameStage.pregame || state.hasDealt) return;
+    final players = await _loadActivePlayers(profile: _profile);
+    if (state.stage != GameStage.pregame || state.hasDealt) return;
+    setViewState(
+      state.copyWith(
+        currentRoundPlayersMeta:
+            List<Map<String, dynamic>>.from(players),
+      ),
+    );
+  }
 
   /// Returns a deterministic ordering for players for dealing/roles:
   /// - Prefer previous round’s order (so dealer rotates predictably)
   /// - Next tie-breakers: display name, then uid
   List<Map<String, dynamic>> _orderPlayersForRound(
     List<Map<String, dynamic>> players,
-  ) =>
-      orderPlayersForRoundInternal(this, players);
+  ) => orderPlayersForRoundInternal(this, players);
 
   /// Creates a brand new round in local state:
   /// - Validates there are enough cards, reshuffles if needed
@@ -282,12 +307,7 @@ class GameController extends StateNotifier<GameViewState> {
   Future<bool> _startNewRound(
     BuildContext context,
     ProviderUserProfile profile,
-  ) =>
-      startNewRound(
-        controller: this,
-        context: context,
-        profile: profile,
-      );
+  ) => startNewRound(controller: this, context: context, profile: profile);
 
   /// Clears all local round-specific state and providers (my hand, table cards).
   void _clear() {
@@ -321,13 +341,12 @@ class GameController extends StateNotifier<GameViewState> {
     required BuildContext context,
     required bool createNewRound,
     required ProviderUserProfile profile,
-  }) =>
-      persistRound(
-        controller: this,
-        context: context,
-        createNewRound: createNewRound,
-        profile: profile,
-      );
+  }) => persistRound(
+    controller: this,
+    context: context,
+    createNewRound: createNewRound,
+    profile: profile,
+  );
 
   /// Clean up listeners when this controller is disposed (screen closed).
   @override
@@ -338,7 +357,9 @@ class GameController extends StateNotifier<GameViewState> {
   }
 
   /// Advance to the next player's turn (circularly) and sync server turn index.
-  void nextTurn() => advanceTurn(this);
+  Future<void> nextTurn(BuildContext context) async {
+    await advanceTurn(this, context);
+  }
 
   /// Places a bet on behalf of a player.
   /// - Clamps bet to available chips
@@ -347,6 +368,8 @@ class GameController extends StateNotifier<GameViewState> {
   void placeBet(String playerId, int amount) =>
       handleBet(this, playerId, amount);
 
-  void fold(int turnIndex)=>
-      handleFold(this, turnIndex);
+  Future<void> fold(BuildContext context, int turnIndex) async {
+    handleFold(this, turnIndex);
+    await advanceTurn(this, context);
+  }
 }

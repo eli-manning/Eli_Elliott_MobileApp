@@ -28,11 +28,40 @@ Future<void> attachGameListener(
     final ownerId =
         (data[FS_KEY_OWNER] as String?) ??
         (data[FS_KEY_CREATED_BY] as String?);
-    if (ownerId == null || controller.viewState.gameOwnerId == ownerId) return;
+    if (ownerId != null && controller.viewState.gameOwnerId != ownerId) {
+      controller.setViewState(
+        controller.viewState.copyWith(gameOwnerId: () => ownerId),
+      );
+    }
 
-    controller.setViewState(
-      controller.viewState.copyWith(gameOwnerId: () => ownerId),
+    final minBuyIn = parseToInt(
+      data[FS_KEY_GAME_MIN_BUY_IN],
+      fallback: 0,
     );
+    final activePlayers = _activePlayersFromRaw(
+      data[FS_KEY_PLAYERS],
+      minBuyIn,
+    );
+    final lobbyPlayers = activePlayers.isEmpty
+        ? [
+            {
+              FS_KEY_PLAYER_USER_ID: controller._profile.uid,
+              FS_KEY_PLAYER_DISPLAY_NAME: controller._profile.wholeName,
+              FS_KEY_CHIPS: controller._profile.chips,
+            },
+          ]
+        : activePlayers;
+    final isPregameLobby =
+        controller.viewState.stage == GameStage.pregame &&
+        !controller.viewState.hasDealt;
+    if (isPregameLobby) {
+      controller.setViewState(
+        controller.viewState.copyWith(
+          currentRoundPlayersMeta:
+              List<Map<String, dynamic>>.from(lobbyPlayers),
+        ),
+      );
+    }
   });
 }
 
@@ -61,10 +90,12 @@ void attachRoundListener(GameController controller, String gameId) {
         .replaceWith(tableState.cards);
 
     final playerState = _parsePlayerState(controller, data);
+    final playerHandNotifier =
+        controller._ref.read(playerHandProvider.notifier);
     if (playerState.myCards != null) {
-      controller._ref
-          .read(playerHandProvider.notifier)
-          .replaceWith(playerState.myCards!);
+      playerHandNotifier.replaceWith(playerState.myCards!);
+    } else {
+      playerHandNotifier.reset();
     }
 
     _refreshRemainingDeck(
@@ -74,6 +105,11 @@ void attachRoundListener(GameController controller, String gameId) {
     );
 
     final rolePlayers = _playersWithRoles(data);
+
+    final turnsLeft = parseToInt(
+      data[FS_KEY_TURNS_LEFT],
+      fallback: rolePlayers.length,
+    );
 
     controller.setViewState(controller.viewState.copyWith(
       playersWithRoles: rolePlayers,
@@ -86,7 +122,16 @@ void attachRoundListener(GameController controller, String gameId) {
       nextRoundNumber: roundNumber + 1,
       currentTurnIndex:
           parseToInt(data[FS_KEY_TURN_INDEX], fallback: -1),
+      turnsRemaining: turnsLeft >= 0 ? turnsLeft : rolePlayers.length,
     ));
+
+    final needsLobbyPlayers =
+        controller.viewState.stage == GameStage.pregame &&
+        !controller.viewState.hasDealt &&
+        controller.viewState.currentRoundPlayersMeta.isEmpty;
+    if (needsLobbyPlayers) {
+      unawaited(controller._refreshPregamePlayers());
+    }
   });
 }
 
