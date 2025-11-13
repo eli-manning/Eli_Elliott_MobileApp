@@ -254,6 +254,16 @@ Future<void> advanceTurn(
     nextTurnIndex: nextIndex,
     turnsLeft: controller.viewState.turnsRemaining,
   );
+
+  final updatedPlayers = controller.viewState.currentRoundPlayersMeta;
+
+  if (updatedPlayers[nextIndex][FS_KEY_HAS_FOLDED]) {
+    advanceTurn(
+      controller,
+      context,
+    );
+  }
+
 }
 
 int _calculateTurnsRemaining(int playerCount, int currentRemaining) {
