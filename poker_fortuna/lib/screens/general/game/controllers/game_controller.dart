@@ -316,6 +316,9 @@ class GameController extends StateNotifier<GameViewState> {
     state = state.copyWith(
       currentRoundPlayersMeta: const [],
       currentRoundHands: const {},
+      playerBets: const {},
+      currentBetAmount: 0,
+      potAmount: 0,
     );
   }
 
