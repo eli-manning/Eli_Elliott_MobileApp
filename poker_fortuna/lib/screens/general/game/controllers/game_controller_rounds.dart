@@ -102,6 +102,7 @@ Future<void> persistRound({
         dealerIndex: -1,
         smallBlindIndex: -1,
         bigBlindIndex: -1,
+        potAmount: 0,
       );
 
       controller.setViewState(
@@ -164,6 +165,7 @@ Future<void> persistRound({
         dealerIndex: roleInfo.dealerIndex,
         smallBlindIndex: roleInfo.smallBlindIndex,
         bigBlindIndex: roleInfo.bigBlindIndex,
+        potAmount: 0,
       );
       controller.setViewState(
         controller.viewState.copyWith(

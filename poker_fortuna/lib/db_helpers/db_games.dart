@@ -100,6 +100,7 @@ class DbGames {
     required int dealerIndex,
     required int smallBlindIndex,
     required int bigBlindIndex,
+    required int potAmount,
   }) => _addRound(
     games: _games,
     gameId: gameId,
@@ -110,6 +111,7 @@ class DbGames {
     dealerIndex: dealerIndex,
     smallBlindIndex: smallBlindIndex,
     bigBlindIndex: bigBlindIndex,
+    potAmount: potAmount,
   );
 
   static Future<void> updateRound({
@@ -202,4 +204,10 @@ class DbGames {
     final userId = player[FS_KEY_PLAYER_USER_ID];
     return userId;
   }
+
+  static Future<void> addToPot({
+    required String gameId,
+    required String roundId,
+    required int amount,
+  }) => _addToPot(gameId: gameId, roundId: roundId, amount: amount);
 }

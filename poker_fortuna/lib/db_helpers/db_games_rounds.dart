@@ -10,11 +10,13 @@ Future<String> _addRound({
   required int dealerIndex,
   required int smallBlindIndex,
   required int bigBlindIndex,
+  required int potAmount,
 }) async {
   final rounds = games.doc(gameId).collection(FS_SUBCOL_ROUNDS);
   final docRef = await rounds.add({
     FS_KEY_ROUND_NUMBER: roundNumber,
     FS_KEY_ROUND_STAGE: stage,
+    FS_KEY_GAME_POT_AMOUNT: potAmount,
     FS_KEY_PLAYERS: players,
     FS_KEY_TABLE_CARDS: tableCards,
     FS_KEY_CREATED_AT: FieldValue.serverTimestamp(),
@@ -79,6 +81,14 @@ Future<void> _nextPlayerTurn({
     payload[FS_KEY_TURNS_LEFT] = turnsLeft;
   }
   await roundRef.update(payload);
+}
+
+Future<void> _addToPot({
+  required String gameId,
+  required String roundId,
+  required int amount,
+}) async {
+
 }
 
 
