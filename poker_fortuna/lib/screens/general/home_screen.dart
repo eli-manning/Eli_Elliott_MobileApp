@@ -1,16 +1,11 @@
 // -----------------------------------------------------------------------
 // Filename: screen_home.dart
-// Description: Home screen that highlights the player's info and the
-//              currently available poker games.
+// Description: Home screen that shows the player info and a list of games.
 // -----------------------------------------------------------------------
 
-//////////////////////////////////////////////////////////////////////////
-// Imports
-//////////////////////////////////////////////////////////////////////////
-
-// Flutter external package imports
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:csc322_starter_app/db_helpers/db_games.dart';
+import 'package:csc322_starter_app/db_helpers/firestore_keys.dart';
 import 'package:csc322_starter_app/main.dart';
 import 'package:csc322_starter_app/providers/game_players.dart';
 import 'package:csc322_starter_app/providers/player_hand.dart';
@@ -21,12 +16,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
-// App relative imports
-import '../../db_helpers/firestore_keys.dart';
-
-//////////////////////////////////////////////////////////////////////////
-// Home Screen
-//////////////////////////////////////////////////////////////////////////
 class HomeScreen extends ConsumerWidget {
   static const routeName = '/home';
 
@@ -40,11 +29,13 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Future<void> _handleCreateGame(BuildContext context, WidgetRef ref) async {
-    final gameId = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (context) => const AddGame()),
-    );
+    final gameId = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (context) => const AddGame()));
+
     if (gameId == null) return;
 
+    // Clear any existing hand and players, then add current user and go to game
     ref.read(playerHandProvider.notifier).reset();
     final userProfile = ref.read(providerUserProfile);
     ref.read(gamePlayersProvider.notifier).addPlayer(userProfile);
@@ -57,6 +48,7 @@ class HomeScreen extends ConsumerWidget {
     required WidgetRef ref,
     required String gameId,
   }) async {
+    // Clear any existing hand, add player to Firestore game, then local provider
     ref.read(playerHandProvider.notifier).reset();
     final userProfile = ref.read(providerUserProfile);
     await DbGames.addPlayerToGame(gameId: gameId, player: userProfile);
@@ -69,8 +61,6 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(providerUserProfile);
     final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
-    final colorScheme = theme.colorScheme;
     final activeSectionKey = GlobalKey();
 
     return Scaffold(
@@ -86,41 +76,45 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _ProfileCard(
-                profile: profile,
-                colorScheme: colorScheme,
-                textTheme: textTheme,
-              ),
+              _ProfileCard(profile: profile),
               const SizedBox(height: 16),
+              // --- Quick actions: same height for both cards ---
               Row(
                 children: [
                   Expanded(
-                    child: _QuickActionCard(
-                      title: 'Join a Game',
-                      subtitle: 'Browse active lobbies below',
-                      icon: Icons.group,
-                      color: colorScheme.secondaryContainer,
-                      foregroundColor: colorScheme.onSecondaryContainer,
-                      onTap: () {
-                        final sectionContext = activeSectionKey.currentContext;
-                        if (sectionContext == null) return;
-                        Scrollable.ensureVisible(
-                          sectionContext,
-                          duration: const Duration(milliseconds: 350),
-                          curve: Curves.easeInOut,
-                        );
-                      },
+                    child: SizedBox(
+                      height: 160, // fixed height so both cards match
+                      child: _QuickActionCard(
+                        title: 'Join a Game',
+                        subtitle: 'Browse active lobbies below',
+                        icon: Icons.group,
+                        color: theme.colorScheme.secondaryContainer,
+                        foregroundColor: theme.colorScheme.onSecondaryContainer,
+                        onTap: () {
+                          final sectionContext =
+                              activeSectionKey.currentContext;
+                          if (sectionContext == null) return;
+                          Scrollable.ensureVisible(
+                            sectionContext,
+                            duration: const Duration(milliseconds: 350),
+                            curve: Curves.easeInOut,
+                          );
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _QuickActionCard(
-                      title: 'Create Lobby',
-                      subtitle: 'Start your own poker table',
-                      icon: Icons.add_circle_outline,
-                      color: colorScheme.primaryContainer,
-                      foregroundColor: colorScheme.onPrimaryContainer,
-                      onTap: () => _handleCreateGame(context, ref),
+                    child: SizedBox(
+                      height: 160, // same height as left card
+                      child: _QuickActionCard(
+                        title: 'Create Lobby',
+                        subtitle: 'Start your own poker table',
+                        icon: Icons.add_circle_outline,
+                        color: theme.colorScheme.primaryContainer,
+                        foregroundColor: theme.colorScheme.onPrimaryContainer,
+                        onTap: () => _handleCreateGame(context, ref),
+                      ),
                     ),
                   ),
                 ],
@@ -129,7 +123,7 @@ class HomeScreen extends ConsumerWidget {
               Text(
                 'Active Games',
                 key: activeSectionKey,
-                style: textTheme.titleMedium?.copyWith(
+                style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -153,17 +147,26 @@ class HomeScreen extends ConsumerWidget {
                     );
                   }
 
-                  final docs = snapshot.data?.docs ?? [];
-                  if (docs.isEmpty) {
+                  // ---------- FILTER: only show active games ----------
+                  final allDocs = snapshot.data?.docs ?? [];
+                  final activeDocs = allDocs.where((doc) {
+                    final data = doc.data();
+                    final statusRaw =
+                        (data[FS_KEY_STATUS] as String?) ?? 'active';
+                    return statusRaw.toLowerCase() == 'active';
+                  }).toList();
+
+                  if (activeDocs.isEmpty) {
                     return const _StatusMessage(
                       icon: Icons.hourglass_empty,
-                      message: 'No games yet. Be the first to create one!',
+                      message:
+                          'No active games right now. Create one to get started!',
                     );
                   }
 
                   return Column(
                     children: [
-                      for (final doc in docs)
+                      for (final doc in activeDocs)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: _GameCard(
@@ -190,15 +193,9 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({
-    required this.profile,
-    required this.colorScheme,
-    required this.textTheme,
-  });
+  const _ProfileCard({required this.profile});
 
   final ProviderUserProfile profile;
-  final ColorScheme colorScheme;
-  final TextTheme textTheme;
 
   String get _initials {
     final first = profile.firstName.isNotEmpty ? profile.firstName[0] : '';
@@ -209,6 +206,9 @@ class _ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
     final avatar = profile.userImage;
 
     return Container(
@@ -218,16 +218,16 @@ class _ProfileCard extends StatelessWidget {
         gradient: LinearGradient(
           colors: [
             colorScheme.primaryContainer,
-            _withOpacity(colorScheme.primaryContainer, 0.7),
+            colorScheme.primaryContainer.withOpacity(0.7),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: _withOpacity(colorScheme.primary, 0.15),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
+            color: colorScheme.primary.withOpacity(0.18),
+            blurRadius: 18,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -236,7 +236,7 @@ class _ProfileCard extends StatelessWidget {
           CircleAvatar(
             radius: 32,
             backgroundImage: avatar,
-            backgroundColor: _withOpacity(colorScheme.primary, 0.12),
+            backgroundColor: colorScheme.primary.withOpacity(0.12),
             child: avatar == null
                 ? Text(
                     _initials,
@@ -262,12 +262,12 @@ class _ProfileCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Icon(FontAwesomeIcons.coins, color: Colors.black),
-                    const SizedBox(width: 8,),
+                    const Icon(FontAwesomeIcons.coins, size: 18, color: Colors.black,),
+                    const SizedBox(width: 8),
                     Text(
                       '${profile.chips} chips',
                       style: textTheme.bodyMedium?.copyWith(
-                        color: _withOpacity(colorScheme.onPrimaryContainer, 0.85),
+                        color: colorScheme.onPrimaryContainer.withOpacity(0.9),
                       ),
                     ),
                   ],
@@ -300,6 +300,8 @@ class _QuickActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return Material(
       color: color,
       borderRadius: BorderRadius.circular(18),
@@ -310,22 +312,23 @@ class _QuickActionCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Icon(icon, color: foregroundColor, size: 28),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
                 title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: foregroundColor,
-                    ),
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: foregroundColor,
+                ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: _withOpacity(foregroundColor, 0.85),
-                    ),
+                style: textTheme.bodySmall?.copyWith(
+                  color: foregroundColor.withOpacity(0.85),
+                ),
               ),
             ],
           ),
@@ -356,53 +359,48 @@ class _GameCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final title = (data[FS_KEY_GAME_NAME] as String?)?.trim();
-    final statusRaw = (data[FS_KEY_STATUS] as String?) ?? 'active';
-    final status =
-        statusRaw.isEmpty ? 'Active' : '${statusRaw[0].toUpperCase()}${statusRaw.substring(1)}';
+
+    final rawTitle = (data[FS_KEY_GAME_NAME] as String?)?.trim();
+    final title = (rawTitle == null || rawTitle.isEmpty)
+        ? 'Game $docId'
+        : rawTitle;
+
+    final statusString = (data[FS_KEY_STATUS] as String? ?? 'active').trim();
+    final lowerStatus = statusString.toLowerCase();
+    final status = lowerStatus.isEmpty
+        ? 'Active'
+        : '${lowerStatus[0].toUpperCase()}${lowerStatus.substring(1)}';
+
     final minBuyInValue = data[FS_KEY_GAME_MIN_BUY_IN];
     final maxPlayersValue = data[FS_KEY_GAME_MAX_PLAYERS];
     final currentPlayersValue = data[FS_KEY_PLAYER_COUNT];
-    final playersList = data[FS_KEY_PLAYERS];
 
-    int? maxPlayers;
-    if (maxPlayersValue is num) {
-      maxPlayers = maxPlayersValue.toInt();
-    }
-
-    int? currentPlayers;
-    if (currentPlayersValue is num) {
-      currentPlayers = currentPlayersValue.toInt();
-    } else if (playersList is List) {
-      currentPlayers = playersList.where((player) {
-        if (player is Map && player.containsKey(FS_KEY_PLAYER_ACTIVE)) {
-          final isActive = player[FS_KEY_PLAYER_ACTIVE];
-          if (isActive is bool) return isActive;
-        }
-        return true;
-      }).length;
-    }
+    int? maxPlayers = maxPlayersValue is num ? maxPlayersValue.toInt() : null;
+    int? currentPlayers = currentPlayersValue is num
+        ? currentPlayersValue.toInt()
+        : null;
 
     final details = <String>[];
     if (minBuyInValue is num) {
       details.add('Min buy-in: ${_formatCurrency(minBuyInValue)}');
     }
     if (maxPlayers != null) {
-      final playersLabel = currentPlayers != null
+      final label = currentPlayers != null
           ? '$currentPlayers/$maxPlayers players'
           : 'Max $maxPlayers players';
-      details.add(playersLabel);
+      details.add(label);
     }
 
-    final isActive = statusRaw.toLowerCase() == 'active';
+    final isActive = lowerStatus == 'active';
     final chipColor = isActive
         ? theme.colorScheme.secondaryContainer
-        : _withOpacity(theme.colorScheme.surfaceContainerHighest, 0.6);
+        : theme.colorScheme.surfaceVariant.withOpacity(0.6);
     final chipTextColor = isActive
         ? theme.colorScheme.onSecondaryContainer
         : theme.colorScheme.onSurfaceVariant;
 
     return Card(
+      color: theme.colorScheme.surfaceContainerHighest,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       elevation: 2,
       child: Padding(
@@ -413,14 +411,13 @@ class _GameCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Title + details
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        (title != null && title.isNotEmpty)
-                            ? title
-                            : 'Game $docId',
+                        title,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -435,12 +432,15 @@ class _GameCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                // Status chip
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: chipColor,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     status,
@@ -456,6 +456,7 @@ class _GameCard extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
+                style: FilledButton.styleFrom(shape: const StadiumBorder()),
                 onPressed: onJoin,
                 child: const Text('Join'),
               ),
@@ -468,10 +469,7 @@ class _GameCard extends StatelessWidget {
 }
 
 class _StatusMessage extends StatelessWidget {
-  const _StatusMessage({
-    required this.icon,
-    required this.message,
-  });
+  const _StatusMessage({required this.icon, required this.message});
 
   final IconData icon;
   final String message;
@@ -479,31 +477,20 @@ class _StatusMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        color: _withOpacity(theme.colorScheme.surfaceContainerHighest, 0.4),
+        color: theme.colorScheme.surfaceVariant.withOpacity(0.4),
       ),
       child: Row(
         children: [
           Icon(icon, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              message,
-              style: theme.textTheme.bodyMedium,
-            ),
-          ),
+          Expanded(child: Text(message, style: theme.textTheme.bodyMedium)),
         ],
       ),
     );
   }
-}
-
-Color _withOpacity(Color color, double opacity) {
-  final normalized = opacity.clamp(0.0, 1.0);
-  final alpha = (normalized * 255).round();
-  final safeAlpha = alpha.clamp(0, 255).toInt();
-  return color.withAlpha(safeAlpha);
 }
