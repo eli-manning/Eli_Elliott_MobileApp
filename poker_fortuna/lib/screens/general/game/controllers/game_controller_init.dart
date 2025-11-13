@@ -204,10 +204,13 @@ _PlayerState _parsePlayerState(
     final displayName =
         (playerMap[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '';
     final chips = parseToInt(playerMap[FS_KEY_CHIPS], fallback: 0);
+    final foldedRaw = playerMap[FS_KEY_HAS_FOLDED];
+    final hasFolded = foldedRaw == true || foldedRaw == 'true';
     meta.add({
       FS_KEY_PLAYER_USER_ID: playerId,
       FS_KEY_PLAYER_DISPLAY_NAME: displayName,
       FS_KEY_CHIPS: chips,
+      FS_KEY_HAS_FOLDED: hasFolded,
     });
 
     final rawPlayerCards = (playerMap[FS_KEY_PLAYER_CARDS] as List?) ?? [];
