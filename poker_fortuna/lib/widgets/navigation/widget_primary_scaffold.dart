@@ -18,7 +18,7 @@ import 'package:flutter/material.dart';
 
 // App relative file imports
 import '../../screens/general/screen_alternate.dart';
-import '../../screens/general/active_games.dart';
+import '../../screens/general/home_screen.dart';
 import 'widget_primary_app_bar.dart';
 import 'widget_app_drawer.dart';
 
@@ -110,11 +110,11 @@ class _WidgetPrimaryScaffoldState extends ConsumerState<WidgetPrimaryScaffold> {
   ////////////////////////////////////////////////////////////////
   Widget _getScreenToDisplay(int currentTabIndex) {
     if (currentTabIndex == BottomNavSelection.HOME_SCREEN.index)
-      return ActiveGamesScreen();
+      return HomeScreen();
     else if (currentTabIndex == BottomNavSelection.ALTERNATE_SCREEN.index)
       return ScreenAlternate();
     else
-      return ActiveGamesScreen();
+      return HomeScreen();
   }
 
   ////////////////////////////////////////////////////////////////

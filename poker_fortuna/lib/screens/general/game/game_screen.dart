@@ -3,7 +3,7 @@ import 'package:csc322_starter_app/main.dart';
 import 'package:csc322_starter_app/providers/available_cards.dart';
 import 'package:csc322_starter_app/providers/player_hand.dart';
 import 'package:csc322_starter_app/providers/table_cards.dart';
-import 'package:csc322_starter_app/screens/general/active_games.dart';
+import 'package:csc322_starter_app/screens/general/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -92,7 +92,7 @@ class GameScreen extends ConsumerWidget {
               if (context.canPop()) {
                 context.pop();
               } else {
-                context.go(ActiveGamesScreen.routeName);
+                context.go(HomeScreen.routeName);
               }
             },
           ),

@@ -21,7 +21,7 @@ import 'package:flutter/material.dart';
 
 // App relative file imports
 import 'screens/general/screen_alternate.dart';
-import 'screens/general/active_games.dart';
+import 'screens/general/home_screen.dart';
 import 'widgets/navigation/widget_primary_scaffold.dart';
 import 'screens/auth/screen_login_validation.dart';
 import 'screens/settings/screen_profile_edit.dart';
@@ -95,7 +95,7 @@ class _MyAppState extends State<MyApp> {
         path: WidgetPrimaryScaffold.routeName,
         builder: (BuildContext context, GoRouterState state) => const WidgetPrimaryScaffold(),
       ),
-      GoRoute(path: ActiveGamesScreen.routeName, builder: (BuildContext context, GoRouterState state) => ActiveGamesScreen()),
+      GoRoute(path: HomeScreen.routeName, builder: (BuildContext context, GoRouterState state) => HomeScreen()),
       GoRoute(
         path: ScreenAlternate.routeName,
         builder: (BuildContext context, GoRouterState state) => ScreenAlternate(),
