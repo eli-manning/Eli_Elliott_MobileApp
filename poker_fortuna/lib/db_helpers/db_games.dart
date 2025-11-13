@@ -161,4 +161,45 @@ class DbGames {
     required String roundId,
     required int turnIndex,
   }) => _foldPlayer(gameId: gameId, roundId: roundId, turnIndex: turnIndex);
+
+  static Future<int?> getSmallBlind(String gameId) async {
+    final doc = await _games.doc(gameId).get();
+    if (!doc.exists) return null;
+    return (doc.data()?[FS_KEY_GAME_SMALL_BLIND_AMOUNT] ?? 0).toDouble();
+  }
+
+  static Future<int?> getBigBlind(String gameId) async {
+    final doc = await _games.doc(gameId).get();
+    if (!doc.exists) return null;
+    print((doc.data()?[FS_KEY_GAME_BIG_BLIND_AMOUNT] ?? 0).toInt());
+    return (doc.data()?[FS_KEY_GAME_BIG_BLIND_AMOUNT] ?? 0).toInt();
+  }
+
+  static Future<String?> getRoundPlayerIdFromIndex(
+    String gameId,
+    String roundId,
+    int playerIndex,
+  ) async {
+    // final doc = await _games
+    //     .doc(gameId)
+    //     .collection(FS_SUBCOL_ROUNDS)
+    //     .doc(roundId);
+    // userId = doc.doc(FS_KEY_PLAYERS)[playerIndex][FS_KEY_PLAYER_USER_ID];
+
+    final roundSnap = await _games
+        .doc(gameId)
+        .collection(FS_SUBCOL_ROUNDS)
+        .doc(roundId)
+        .get();
+
+    if (!roundSnap.exists) return null;
+
+    final data = roundSnap.data()!;
+    final players = data[FS_KEY_PLAYERS] as List<dynamic>;
+
+    final index = 0; // example
+    final player = players[index] as Map<String, dynamic>;
+    final userId = player[FS_KEY_PLAYER_USER_ID];
+    return userId;
+  }
 }
