@@ -216,7 +216,7 @@ class GameController extends StateNotifier<GameViewState> {
       profile: profile,
       context: context,
     );
-    final canLeave = !isOwner || players.length <= 1;
+    final canLeave = (!isOwner || players.length <= 1) && state.stage == GameStage.pregame;
 
     // Ask the user
     final result = await showDialog<bool>(
@@ -239,7 +239,7 @@ class GameController extends StateNotifier<GameViewState> {
                 // Owner with multiple players must reassign first
                 Snackbar.show(
                   SnackbarDisplayType.SB_WARNING,
-                  'Please assign a new owner before leaving the game.',
+                  'Please assign a new owner before leaving the game or wait till pregame.',
                   context,
                 );
                 Navigator.of(ctx).pop(false);
