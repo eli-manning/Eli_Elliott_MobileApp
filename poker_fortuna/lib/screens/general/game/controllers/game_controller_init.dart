@@ -83,6 +83,8 @@ void attachRoundListener(GameController controller, String gameId) {
 
     final roundNumber =
         parseToInt(data[FS_KEY_ROUND_NUMBER], fallback: 0);
+    
+    final currentPot = parseToInt(data[FS_KEY_GAME_POT_AMOUNT], fallback: 0);
 
     final tableState = _parseTableState(data);
     controller._ref
@@ -123,6 +125,7 @@ void attachRoundListener(GameController controller, String gameId) {
       currentTurnIndex:
           parseToInt(data[FS_KEY_TURN_INDEX], fallback: -1),
       turnsRemaining: turnsLeft >= 0 ? turnsLeft : rolePlayers.length,
+      potAmount: currentPot,
     ));
 
     final needsLobbyPlayers =
