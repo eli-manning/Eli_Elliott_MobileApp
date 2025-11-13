@@ -209,6 +209,7 @@ class GameScreen extends ConsumerWidget {
                           final amount = int.tryParse(betController.text) ?? 0;
                           if (amount > 0) {
                             controller.placeBet(
+                              context,
                               profile.uid,
                               amount,
                             );
