@@ -44,40 +44,41 @@ Future<void> _addPlayerToGame({
   required ProviderUserProfile player,
 }) async {
   final gameRef = games.doc(gameId);
-  final snapshot = await gameRef.get();
-  final data = snapshot.data();
-  final int minBuyIn = (data?[FS_KEY_GAME_MIN_BUY_IN] as num?)?.toInt() ?? 0;
+  final userRef = db.collection(FS_COL_IC_USER_PROFILES).doc(player.uid);
 
-  final existingPlayers = _normalizePlayers(data?[FS_KEY_PLAYERS]);
+  await db.runTransaction((tx) async {
+    final gameSnap = await tx.get(gameRef);
+    if (!gameSnap.exists) return;
 
-  final newPlayer = {
-    FS_KEY_PLAYER_USER_ID: player.uid,
-    FS_KEY_PLAYER_DISPLAY_NAME: player.wholeName,
-    FS_KEY_PLAYER_ACTIVE: true,
-    FS_KEY_CHIPS: minBuyIn,
-  };
+    final data = gameSnap.data() ?? <String, dynamic>{};
+    final int minBuyIn =
+        (data[FS_KEY_GAME_MIN_BUY_IN] as num?)?.toInt() ?? 0;
 
-  final hasExisting = existingPlayers.containsKey(player.uid);
-  final bool isCurrentlyActive =
-      hasExisting &&
-      (existingPlayers[player.uid]?[FS_KEY_PLAYER_ACTIVE] != false);
-  final bool shouldCollectBuyIn = minBuyIn > 0 && !isCurrentlyActive;
+    final existingPlayers = _normalizePlayers(data[FS_KEY_PLAYERS]);
+    final hasExisting = existingPlayers.containsKey(player.uid);
+    final bool isCurrentlyActive =
+        hasExisting &&
+        (existingPlayers[player.uid]?[FS_KEY_PLAYER_ACTIVE] != false);
+    final bool shouldCollectBuyIn = minBuyIn > 0 && !isCurrentlyActive;
 
-  if (shouldCollectBuyIn) {
-    final updatedChips = await _deductChipsFromProfile(
-      db,
-      player.uid,
-      minBuyIn,
-    );
-    if (updatedChips != null) {
-      player.chips = updatedChips;
+    if (shouldCollectBuyIn) {
+      final userSnap = await tx.get(userRef);
+      if (userSnap.exists) {
+        final userData = userSnap.data() ?? {};
+        final currentChips =
+            (userData[FS_KEY_CHIPS] as num?)?.toInt() ?? 0;
+        final updatedChips = max(currentChips - minBuyIn, 0);
+        tx.update(userRef, {FS_KEY_CHIPS: updatedChips});
+        player.chips = updatedChips;
+      }
     }
-  }
 
-  if (hasExisting) {
-    final updatedPlayer = Map<String, dynamic>.from(
-      existingPlayers[player.uid]!,
-    );
+    final updatedPlayer = hasExisting
+        ? Map<String, dynamic>.from(existingPlayers[player.uid]!)
+        : <String, dynamic>{
+            FS_KEY_PLAYER_USER_ID: player.uid,
+          };
+
     updatedPlayer[FS_KEY_PLAYER_DISPLAY_NAME] = player.wholeName;
     updatedPlayer[FS_KEY_PLAYER_ACTIVE] = true;
     if (shouldCollectBuyIn) {
@@ -85,24 +86,19 @@ Future<void> _addPlayerToGame({
     } else {
       updatedPlayer[FS_KEY_CHIPS] ??= minBuyIn;
     }
+
     existingPlayers[player.uid] = updatedPlayer;
-  } else {
-    existingPlayers[player.uid] = Map<String, dynamic>.from(newPlayer);
-  }
 
-  final activeCount = existingPlayers.values
-      .where((p) => p[FS_KEY_PLAYER_ACTIVE] != false)
-      .length;
+    final activeCount = existingPlayers.values
+        .where((p) => p[FS_KEY_PLAYER_ACTIVE] != false)
+        .length;
+    if (activeCount == 0) return;
 
-  if (activeCount > 0) {
-    await gameRef.update({'status': 'active'});
-  } else {
-    return;
-  }
-
-  await gameRef.update({
-    FS_KEY_PLAYERS: existingPlayers,
-    FS_KEY_PLAYER_COUNT: activeCount,
+    tx.update(gameRef, {
+      FS_KEY_STATUS: 'active',
+      FS_KEY_PLAYERS: existingPlayers,
+      FS_KEY_PLAYER_COUNT: activeCount,
+    });
   });
 }
 
