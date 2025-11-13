@@ -1,7 +1,7 @@
 part of 'game_controller.dart';
 
 /// Top-level bet handler used by the UI.
-void handleBet(GameController controller, String playerId, int amount) {
+void handleBet(GameController controller, String playerId, int amount) async {
   if (amount <= 0) return;
 
   final betUpdate = _prepareBetUpdate(controller, playerId, amount);
@@ -41,7 +41,7 @@ void handleBet(GameController controller, String playerId, int amount) {
   final gameId = controller.viewState.activeGameId;
   final roundId = controller.viewState.currentRoundId;
   if (gameId != null && roundId != null) {
-    DbGames.updateRound(
+    await DbGames.updateRound(
       gameId: gameId,
       roundId: roundId,
       stage: gameStageToKey(controller.viewState.stage),
@@ -53,7 +53,7 @@ void handleBet(GameController controller, String playerId, int amount) {
       turnIndex: controller.viewState.currentTurnIndex,
     );
 
-    DbGames.addToPot(gameId: gameId, roundId: roundId, amount: amount);
+    await DbGames.addToPot(gameId: gameId, roundId: roundId, amount: amount);
   }
 }
 
