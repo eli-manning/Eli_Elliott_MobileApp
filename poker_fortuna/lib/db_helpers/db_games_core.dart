@@ -104,3 +104,4 @@ Future<void> _updateGameSettings({
 
   await games.doc(gameId).update(update);
 }
+

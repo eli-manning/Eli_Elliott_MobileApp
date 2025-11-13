@@ -143,6 +143,7 @@ class GameScreen extends ConsumerWidget {
                 //     value: state.lastSavedRoundId!,
                 //   ),
                 // ],
+                Text('Pot amount: ${controller.viewState.potAmount}'),
                 CardsSection(
                   title: 'Table cards (${table.length}):',
                   cards: table,
