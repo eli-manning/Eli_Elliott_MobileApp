@@ -232,17 +232,19 @@ Future<void> persistRound({
         controller.viewState.currentRoundId!,
         roleInfo.bigBlindIndex,
       );
-      if (smallBlindId != null)
-        handleBet(
+      if (smallBlindId != null) {
+        await handleBet(
           controller,
           smallBlindId,
           controller.viewState.smallBlindAmount,
         );
-      if (bigBlindId != null)
-        handleBet(
+      }
+      if (bigBlindId != null) {
+        await handleBet(
           controller, 
           bigBlindId, 
           controller.viewState.bigBlindAmount);
+      }
       // handleBet(controller, playerId, amount)
     }
   } catch (e) {
