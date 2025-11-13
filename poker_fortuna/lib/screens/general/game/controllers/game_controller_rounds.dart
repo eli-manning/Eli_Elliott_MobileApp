@@ -383,6 +383,7 @@ _PlayersPayload _buildPlayersPayload({
             FS_KEY_PLAYER_USER_ID: profile.uid,
             FS_KEY_PLAYER_DISPLAY_NAME: profile.wholeName,
             FS_KEY_CHIPS: 0,
+            FS_KEY_HAS_FOLDED: false,
           },
         ];
 
@@ -400,13 +401,15 @@ _PlayersPayload _buildPlayersPayload({
     if (uid.isEmpty || !seen.add(uid)) continue;
 
     final cards = roundHands[uid] ?? <PokerCard>[];
+    final foldedRaw = entry[FS_KEY_HAS_FOLDED];
+    final hasFolded = foldedRaw == true || foldedRaw == 'true';
     playersPayload.add({
       FS_KEY_PLAYER_USER_ID: uid,
       FS_KEY_PLAYER_DISPLAY_NAME: entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
       FS_KEY_BET_AMOUNT: 0,
       FS_KEY_CHIPS: chipsLookup[uid] ?? 0,
       FS_KEY_PLAYER_CARDS: cards.map((c) => c.toJson()).toList(),
-      FS_KEY_HAS_FOLDED: false,
+      FS_KEY_HAS_FOLDED: hasFolded,
     });
   }
 
@@ -419,6 +422,7 @@ _PlayersPayload _buildPlayersPayload({
           : '',
       FS_KEY_CHIPS: chipsLookup[entry.key] ?? 0,
       FS_KEY_PLAYER_CARDS: entry.value.map((c) => c.toJson()).toList(),
+      FS_KEY_HAS_FOLDED: false,
     });
   }
 
