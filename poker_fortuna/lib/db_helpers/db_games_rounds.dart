@@ -84,11 +84,18 @@ Future<void> _nextPlayerTurn({
 }
 
 Future<void> _addToPot({
+  required CollectionReference<Map<String, dynamic>> games,
   required String gameId,
   required String roundId,
   required int amount,
 }) async {
+  final roundRef = await games.doc(gameId).collection(FS_SUBCOL_ROUNDS).doc(roundId).get();
+  final data = roundRef.data();
 
+  if (data == null) return;
+  final currentPot = data[FS_KEY_GAME_POT_AMOUNT];
+  final payload = <String, dynamic>{FS_KEY_GAME_POT_AMOUNT: currentPot + amount};
+  await games.doc(gameId).collection(FS_SUBCOL_ROUNDS).doc(roundId).update(payload);
 }
 
 

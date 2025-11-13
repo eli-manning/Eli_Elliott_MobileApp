@@ -209,5 +209,5 @@ class DbGames {
     required String gameId,
     required String roundId,
     required int amount,
-  }) => _addToPot(gameId: gameId, roundId: roundId, amount: amount);
+  }) => _addToPot(games: _games, gameId: gameId, roundId: roundId, amount: amount);
 }
