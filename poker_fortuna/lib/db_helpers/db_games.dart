@@ -165,7 +165,7 @@ class DbGames {
   static Future<int?> getSmallBlind(String gameId) async {
     final doc = await _games.doc(gameId).get();
     if (!doc.exists) return null;
-    return (doc.data()?[FS_KEY_GAME_SMALL_BLIND_AMOUNT] ?? 0).toDouble();
+    return (doc.data()?[FS_KEY_GAME_SMALL_BLIND_AMOUNT] ?? 0).toInt();
   }
 
   static Future<int?> getBigBlind(String gameId) async {
@@ -197,7 +197,7 @@ class DbGames {
     final data = roundSnap.data()!;
     final players = data[FS_KEY_PLAYERS] as List<dynamic>;
 
-    final index = 0; // example
+    final index = playerIndex; // example
     final player = players[index] as Map<String, dynamic>;
     final userId = player[FS_KEY_PLAYER_USER_ID];
     return userId;
