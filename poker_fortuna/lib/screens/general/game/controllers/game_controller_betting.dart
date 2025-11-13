@@ -41,6 +41,11 @@ void handleBet(GameController controller, String playerId, int amount) async {
   final gameId = controller.viewState.activeGameId;
   final roundId = controller.viewState.currentRoundId;
   if (gameId != null && roundId != null) {
+    await DbGames.addToPot(
+      gameId: gameId,
+      roundId: roundId,
+      amount: betAmount,
+    );
     await DbGames.updateRound(
       gameId: gameId,
       roundId: roundId,
@@ -53,7 +58,6 @@ void handleBet(GameController controller, String playerId, int amount) async {
       turnIndex: controller.viewState.currentTurnIndex,
     );
 
-    await DbGames.addToPot(gameId: gameId, roundId: roundId, amount: amount);
   }
 }
 
