@@ -20,6 +20,13 @@ Future<bool> startNewRound({
     return false;
   }
 
+  final smallBlind = await DbGames.getSmallBlind(
+    controller.viewState.activeGameId.toString(),
+  );
+  final bigBlind = await DbGames.getBigBlind(
+    controller.viewState.activeGameId.toString(),
+  );
+
   final reusableRoundId = controller.viewState.currentRoundId;
   controller._clear();
   controller.setViewState(
@@ -31,8 +38,12 @@ Future<bool> startNewRound({
       stage: GameStage.preflop,
       currentRoundId: () => reusableRoundId,
       turnsRemaining: orderedPlayers.length,
+      bigBlindAmount: bigBlind,
+      smallBlindAmount: smallBlind,
     ),
   );
+
+  // handleBet(controller, playerId, amount);
 
   final roundHands = _dealHoleCards(
     controller: controller,
@@ -142,6 +153,7 @@ Future<void> persistRound({
     );
 
     final stageString = gameStageToKey(controller.viewState.stage);
+
     if (createNewRound || controller.viewState.currentRoundId == null) {
       final roundId = await DbGames.addRound(
         gameId: gameId,
@@ -205,6 +217,32 @@ Future<void> persistRound({
         turnsRemaining: payload.players.length,
       ),
     );
+
+    if (stageString == 'preflop') {
+      final smallBlindId = await DbGames.getRoundPlayerIdFromIndex(
+        gameId,
+        controller.viewState.currentRoundId!,
+        roleInfo.smallBlindIndex,
+      );
+
+      final bigBlindId = await DbGames.getRoundPlayerIdFromIndex(
+        gameId,
+        controller.viewState.currentRoundId!,
+        roleInfo.bigBlindIndex,
+      );
+      if (smallBlindId != null)
+        handleBet(
+          controller,
+          smallBlindId,
+          controller.viewState.smallBlindAmount,
+        );
+      if (bigBlindId != null)
+        handleBet(
+          controller, 
+          bigBlindId, 
+          controller.viewState.bigBlindAmount);
+      // handleBet(controller, playerId, amount)
+    }
   } catch (e) {
     Snackbar.show(
       SnackbarDisplayType.SB_ERROR,
@@ -259,12 +297,8 @@ Future<void> advanceTurn(
 
   final hasFolded = updatedPlayers[nextIndex][FS_KEY_HAS_FOLDED];
   if (hasFolded == true || hasFolded == 'true') {
-    await advanceTurn(
-      controller,
-      context,
-    );
+    await advanceTurn(controller, context);
   }
-
 }
 
 int _calculateTurnsRemaining(int playerCount, int currentRemaining) {

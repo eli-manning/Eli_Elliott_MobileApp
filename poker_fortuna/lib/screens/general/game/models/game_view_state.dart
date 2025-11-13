@@ -21,6 +21,8 @@ class GameViewState {
     this.currentBetAmount = 0,
     this.potAmount = 0,
     this.turnsRemaining = 0,
+    this.smallBlindAmount = 0,
+    this.bigBlindAmount = 0,
   });
 
   final bool hasDealt;
@@ -40,6 +42,8 @@ class GameViewState {
   final int currentBetAmount;
   final int potAmount;
   final int turnsRemaining;
+  final int smallBlindAmount;
+  final int bigBlindAmount;
 
   GameViewState copyWith({
     bool? hasDealt,
@@ -59,6 +63,8 @@ class GameViewState {
     int? currentBetAmount,
     int? potAmount,
     int? turnsRemaining,
+    int? smallBlindAmount,
+    int? bigBlindAmount,
   }) {
     return GameViewState(
       hasDealt: hasDealt ?? this.hasDealt,
@@ -83,6 +89,8 @@ class GameViewState {
       currentBetAmount: currentBetAmount ?? this.currentBetAmount,
       potAmount: potAmount ?? this.potAmount,
       turnsRemaining: turnsRemaining ?? this.turnsRemaining,
+      smallBlindAmount: smallBlindAmount ?? this.smallBlindAmount,
+      bigBlindAmount: bigBlindAmount ?? this.bigBlindAmount,
     );
   }
 
