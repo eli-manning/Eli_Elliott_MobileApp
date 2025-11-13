@@ -257,8 +257,9 @@ Future<void> advanceTurn(
 
   final updatedPlayers = controller.viewState.currentRoundPlayersMeta;
 
-  if (updatedPlayers[nextIndex][FS_KEY_HAS_FOLDED] == 'true') {
-    advanceTurn(
+  final hasFolded = updatedPlayers[nextIndex][FS_KEY_HAS_FOLDED];
+  if (hasFolded == true || hasFolded == 'true') {
+    await advanceTurn(
       controller,
       context,
     );
