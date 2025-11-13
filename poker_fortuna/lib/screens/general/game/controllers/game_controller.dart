@@ -372,4 +372,7 @@ class GameController extends StateNotifier<GameViewState> {
     handleFold(this, turnIndex);
     await advanceTurn(this, context);
   }
+  Future<void> check(BuildContext context, int turnIndex) async {
+    await advanceTurn(this, context);
+  }
 }

@@ -178,6 +178,15 @@ class GameScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      TextButton(
+                        onPressed: () async {
+                          await controller.check(
+                            context,
+                            state.currentTurnIndex,
+                          );
+                        },
+                        child: Text('Check'),
+                      ),
                       TextButton(onPressed: () async {
                         await controller.fold(context, state.currentTurnIndex);
                       }, child: Text('Fold')),
