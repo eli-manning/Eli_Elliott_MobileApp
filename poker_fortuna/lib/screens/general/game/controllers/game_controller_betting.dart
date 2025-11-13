@@ -1,7 +1,11 @@
 part of 'game_controller.dart';
 
 /// Top-level bet handler used by the UI.
-void handleBet(GameController controller, String playerId, int amount) async {
+Future<void> handleBet(
+  GameController controller,
+  String playerId,
+  int amount,
+) async {
   if (amount <= 0) return;
 
   final betUpdate = _prepareBetUpdate(controller, playerId, amount);
@@ -24,20 +28,6 @@ void handleBet(GameController controller, String playerId, int amount) async {
     return updated;
   }).toList();
 
-  controller.setViewState(
-    controller.viewState.copyWith(
-      playersWithRoles: playersWithBetAmounts,
-      currentRoundPlayersMeta: betUpdate.roundMeta,
-      playerBets: currentBets,
-      potAmount: newPot,
-      currentBetAmount: newCurrentBet,
-    ),
-  );
-
-  unawaited(
-    _syncGamePlayerChips(controller, playerId, betUpdate.remainingChips),
-  );
-
   final gameId = controller.viewState.activeGameId;
   final roundId = controller.viewState.currentRoundId;
   if (gameId != null && roundId != null) {
@@ -57,8 +47,21 @@ void handleBet(GameController controller, String playerId, int amount) async {
           .toList(),
       turnIndex: controller.viewState.currentTurnIndex,
     );
-
   }
+
+  controller.setViewState(
+    controller.viewState.copyWith(
+      playersWithRoles: playersWithBetAmounts,
+      currentRoundPlayersMeta: betUpdate.roundMeta,
+      playerBets: currentBets,
+      potAmount: newPot,
+      currentBetAmount: newCurrentBet,
+    ),
+  );
+
+  unawaited(
+    _syncGamePlayerChips(controller, playerId, betUpdate.remainingChips),
+  );
 }
 
 /// Prepares a sanitized bet (clamped to available chips).
