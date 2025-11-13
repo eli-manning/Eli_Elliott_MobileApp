@@ -52,6 +52,8 @@ void handleBet(GameController controller, String playerId, int amount) {
           .toList(),
       turnIndex: controller.viewState.currentTurnIndex,
     );
+
+    DbGames.addToPot(gameId: gameId, roundId: roundId, amount: amount);
   }
 }
 
