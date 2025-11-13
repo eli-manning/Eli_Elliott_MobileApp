@@ -7,16 +7,33 @@ Future<void> _leaveGame(
   String userId,
 ) async {
   final gameRef = games.doc(gameId);
+  final userRef = db.collection(FS_COL_IC_USER_PROFILES).doc(userId);
+
   await db.runTransaction((tx) async {
     final snap = await tx.get(gameRef);
     if (!snap.exists) return;
-    final data = snap.data() as Map<String, dynamic>;
+    final data = snap.data() ?? <String, dynamic>{};
 
     final players = _normalizePlayers(data[FS_KEY_PLAYERS]);
     if (!players.containsKey(userId)) return;
 
     final player = Map<String, dynamic>.from(players[userId]!);
+    final wasActive = player[FS_KEY_PLAYER_ACTIVE] != false;
+    if (!wasActive) return;
+
+    final playerChips = (player[FS_KEY_CHIPS] as num?)?.toInt() ?? 0;
+    if (playerChips > 0) {
+      final userSnap = await tx.get(userRef);
+      if (userSnap.exists) {
+        final userData = userSnap.data() ?? {};
+        final currentChips =
+            (userData[FS_KEY_CHIPS] as num?)?.toInt() ?? 0;
+        tx.update(userRef, {FS_KEY_CHIPS: currentChips + playerChips});
+      }
+    }
+
     player[FS_KEY_PLAYER_ACTIVE] = false;
+    player[FS_KEY_CHIPS] = 0;
     players[userId] = player;
 
     final newCount = players.values
