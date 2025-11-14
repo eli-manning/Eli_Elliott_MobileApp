@@ -46,9 +46,14 @@ class GameScreen extends ConsumerWidget {
     final role = me[FS_KEY_ROLE] ?? 'Player';
     final showPlayButton =
         (role == 'Dealer' ||
-        role == 'Dealer / Small Blind' ||
-        state.gameOwnerId == profile.uid) && state.stage == GameStage.pregame;
+            role == 'Dealer / Small Blind' ||
+            state.gameOwnerId == profile.uid) &&
+        state.stage == GameStage.pregame;
     final stageDisplay = gameStageToDisplay(state.stage);
+
+    final myBet = (me[FS_KEY_BET_AMOUNT] as int?) ?? 0;
+    final highestBet = state.currentBetAmount;
+    final canCheck = myBet == highestBet;
 
     return PopScope(
       canPop: false,
@@ -157,6 +162,7 @@ class GameScreen extends ConsumerWidget {
                     playerHand: true,
                   ),
                 ),
+
                 // if its my turn, show a button to advance the turn
                 // if (isMyTurn)
                 //   TextButton(
@@ -173,31 +179,49 @@ class GameScreen extends ConsumerWidget {
                 //       ),
                 //     ),
                 //   ),
-            
                 if (isMyTurn) ...[
                   const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      if(canCheck)
+                        TextButton(
+                          onPressed: () async {
+                            await controller.check(
+                              context,
+                              state.currentTurnIndex,
+                            );
+                          },
+                          child: Text('Check'),
+                        )
+                      else
                       TextButton(
                         onPressed: () async {
-                          await controller.check(
+                          await controller.placeBet(
+                            context,
+                            profile.uid,
+                            0,
+                            call: true,
+                          );
+                        },
+                        child: Text('Call'),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          await controller.fold(
                             context,
                             state.currentTurnIndex,
                           );
                         },
-                        child: Text('Check'),
+                        child: Text('Fold'),
                       ),
-                      TextButton(onPressed: () async {
-                        await controller.fold(context, state.currentTurnIndex);
-                      }, child: Text('Fold')),
                       SizedBox(
                         width: 80,
                         child: TextField(
                           controller: betController,
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
-                            labelText: 'Bet',
+                            labelText: 'Raise',
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -216,7 +240,7 @@ class GameScreen extends ConsumerWidget {
                             betController.clear();
                           }
                         },
-                        child: const Text('Bet'),
+                        child: const Text('Raise'),
                       ),
                     ],
                   ),

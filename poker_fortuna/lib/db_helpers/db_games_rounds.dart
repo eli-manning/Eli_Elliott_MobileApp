@@ -25,6 +25,7 @@ Future<String> _addRound({
     FS_KEY_BIG_BLIND_INDEX: bigBlindIndex,
     FS_KEY_TURN_INDEX: smallBlindIndex,
     FS_KEY_TURNS_LEFT: players.length,
+    FS_KEY_HIGHEST_BET_AMOUNT: 0
   });
   return docRef.id;
 }
@@ -41,6 +42,7 @@ Future<void> _updateRound({
   int? bigBlindIndex,
   int? turnIndex,
   int? turnsLeft,
+  int? highestBet,
 }) async {
   final roundRef = games.doc(gameId).collection(FS_SUBCOL_ROUNDS).doc(roundId);
 
@@ -63,6 +65,9 @@ Future<void> _updateRound({
   }
   if (turnsLeft != null) {
     payload[FS_KEY_TURNS_LEFT] = turnsLeft;
+  }
+  if (turnsLeft != null) {
+    payload[FS_KEY_HIGHEST_BET_AMOUNT] = highestBet;
   }
 
   await roundRef.update(payload);

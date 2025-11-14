@@ -237,13 +237,15 @@ Future<void> persistRound({
           controller,
           smallBlindId,
           controller.viewState.smallBlindAmount,
+          init: true
         );
       }
       if (bigBlindId != null) {
         await handleBet(
           controller, 
           bigBlindId, 
-          controller.viewState.bigBlindAmount);
+          controller.viewState.bigBlindAmount,
+          init: true);
       }
       // handleBet(controller, playerId, amount)
     }

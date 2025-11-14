@@ -125,6 +125,7 @@ class DbGames {
     int? bigBlindIndex,
     int? turnIndex,
     int? turnsLeft,
+    int? highestBet,
   }) => _updateRound(
     games: _games,
     gameId: gameId,
@@ -137,6 +138,7 @@ class DbGames {
     bigBlindIndex: bigBlindIndex,
     turnIndex: turnIndex,
     turnsLeft: turnsLeft,
+    highestBet: highestBet,
   );
 
   static Future<void> nextPlayerTurn({
@@ -173,8 +175,20 @@ class DbGames {
   static Future<int?> getBigBlind(String gameId) async {
     final doc = await _games.doc(gameId).get();
     if (!doc.exists) return null;
-    print((doc.data()?[FS_KEY_GAME_BIG_BLIND_AMOUNT] ?? 0).toInt());
     return (doc.data()?[FS_KEY_GAME_BIG_BLIND_AMOUNT] ?? 0).toInt();
+  }
+
+  static Future<int?> getHighestBet(String gameId, String roundId) async {
+    final roundSnap = await _games
+        .doc(gameId)
+        .collection(FS_SUBCOL_ROUNDS)
+        .doc(roundId)
+        .get();
+
+    if (!roundSnap.exists) return null;
+
+    final data = roundSnap.data()!;
+    return (data[FS_KEY_HIGHEST_BET_AMOUNT] ?? 0).toInt();
   }
 
   static Future<String?> getRoundPlayerIdFromIndex(

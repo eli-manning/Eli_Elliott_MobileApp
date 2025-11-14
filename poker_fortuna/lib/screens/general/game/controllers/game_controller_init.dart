@@ -107,6 +107,17 @@ void attachRoundListener(GameController controller, String gameId) {
     );
 
     final rolePlayers = _playersWithRoles(data);
+    final highestBet =
+        parseToInt(data[FS_KEY_HIGHEST_BET_AMOUNT], fallback: 0);
+    final syncedPlayerBets = <String, int>{};
+    for (final entry in rolePlayers) {
+      final uid = (entry[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
+      if (uid.isEmpty) continue;
+      syncedPlayerBets[uid] = parseToInt(
+        entry[FS_KEY_BET_AMOUNT],
+        fallback: 0,
+      );
+    }
 
     final turnsLeft = parseToInt(
       data[FS_KEY_TURNS_LEFT],
@@ -126,6 +137,8 @@ void attachRoundListener(GameController controller, String gameId) {
           parseToInt(data[FS_KEY_TURN_INDEX], fallback: -1),
       turnsRemaining: turnsLeft >= 0 ? turnsLeft : rolePlayers.length,
       potAmount: currentPot,
+      currentBetAmount: highestBet,
+      playerBets: syncedPlayerBets,
     ));
 
     final needsLobbyPlayers =
