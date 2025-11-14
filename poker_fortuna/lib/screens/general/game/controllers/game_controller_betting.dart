@@ -4,16 +4,42 @@ part of 'game_controller.dart';
 Future<void> handleBet(
   GameController controller,
   String playerId,
-  int amount,
-) async {
-  if (amount <= 0) return;
+  int amount, {
+  bool? init,
+  bool? call,
+}) async {
+  if (call == null) {
+    if (amount <= 0) return;
+  }
+  var turnsLeft =  controller.viewState.turnsRemaining;
 
-  final betUpdate = _prepareBetUpdate(controller, playerId, amount);
-  if (betUpdate == null) return;
+  int currentHighBet =
+      await DbGames.getHighestBet(
+        controller.viewState.activeGameId!,
+        controller.viewState.currentRoundId!,
+      ) ??
+      0;
 
   final currentBets = {...controller.viewState.playerBets};
   final previousBet = currentBets[playerId] ?? 0;
+
+  int chipsThisAction;
+
+  if (init == true) {
+    final targetTotalBet = amount;
+    chipsThisAction = max(0, targetTotalBet - previousBet);
+  } else {
+    final targetTotalBet = currentHighBet + amount;
+    chipsThisAction = max(0, targetTotalBet - previousBet);
+  }
+
+  if (chipsThisAction <= 0 && call != true) return;
+
+  final betUpdate = _prepareBetUpdate(controller, playerId, chipsThisAction);
+  if (betUpdate == null) return;
+
   final betAmount = betUpdate.betAmount;
+
   currentBets[playerId] = previousBet + betAmount;
 
   final newPot = controller.viewState.potAmount + betAmount;
@@ -30,22 +56,29 @@ Future<void> handleBet(
 
   final gameId = controller.viewState.activeGameId;
   final roundId = controller.viewState.currentRoundId;
+
+  var highestBetToStore = currentHighBet;
+  if (highestBetToStore < newCurrentBet) {
+    highestBetToStore = newCurrentBet;
+  }
+  if(call == null){
+    turnsLeft = controller.viewState.playersWithRoles.length;
+  }
+
   if (gameId != null && roundId != null) {
-    await DbGames.addToPot(
-      gameId: gameId,
-      roundId: roundId,
-      amount: betAmount,
-    );
+    await DbGames.addToPot(gameId: gameId, roundId: roundId, amount: betAmount);
     await DbGames.updateRound(
       gameId: gameId,
       roundId: roundId,
       stage: gameStageToKey(controller.viewState.stage),
       players: playersWithBetAmounts,
-      tableCards: controller._ref
-          .read(tableCardProvider)
-          .map((c) => c.toJson())
-          .toList(),
+      tableCards: _tablePayload(
+        controller._ref.read(tableCardProvider),
+        controller.viewState.revealedTableCards,
+      ),
       turnIndex: controller.viewState.currentTurnIndex,
+      turnsLeft: turnsLeft,
+      highestBet: highestBetToStore,
     );
   }
 

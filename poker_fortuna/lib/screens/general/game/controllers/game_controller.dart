@@ -368,8 +368,8 @@ class GameController extends StateNotifier<GameViewState> {
   /// - Clamps bet to available chips
   /// - Updates local pot, per-player bets, and chips
   /// - Syncs Firestore round
-  Future<void> placeBet(BuildContext context, String playerId, int amount) async {
-      await handleBet(this, playerId, amount);
+  Future<void> placeBet(BuildContext context, String playerId, int amount, {bool? call}) async {
+      await handleBet(this, playerId, amount, call: call);
       await advanceTurn(this, context);
   }
 

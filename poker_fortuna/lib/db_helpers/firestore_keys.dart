@@ -46,9 +46,9 @@ const String FS_KEY_CHIPS = 'chips';
 const String FS_KEY_TURN_INDEX = 'turn_index';
 const String FS_KEY_HAS_FOLDED = 'has_folded';
 const String FS_KEY_TURNS_LEFT = "turns_left";
-
-// NEED TO BE IMPLEMENTED FOR USAGE
 const String FS_KEY_GAME_POT_AMOUNT = 'pot_amount';
 const String FS_KEY_BET_AMOUNT = 'bet_amount';
+
+const String FS_KEY_HIGHEST_BET_AMOUNT = 'highest_bet_amount';
 const String FS_KEY_LAST_ACTION = 'last_action';
 
