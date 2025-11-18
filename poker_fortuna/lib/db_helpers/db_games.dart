@@ -10,7 +10,6 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:csc322_starter_app/providers/provider_user_profile.dart';
-import 'package:csc322_starter_app/screens/general/game/controllers/game_controller.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firestore_keys.dart';
@@ -233,9 +232,7 @@ class DbGames {
     amount: amount,
   );
 
-  static Future<bool> getMucked() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return false;
+  static Future<bool> getMucked(String uid) async {
 
     final doc = await _db.collection(FS_COL_IC_USER_PROFILES).doc(uid).get();
 
