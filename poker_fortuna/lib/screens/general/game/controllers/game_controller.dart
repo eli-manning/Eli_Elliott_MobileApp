@@ -105,8 +105,7 @@ class GameController extends StateNotifier<GameViewState> {
     else if (state.stage == GameStage.river) {
       // mark pregame in local state so _persistRound creates a new empty round
       await showdown(controller: this);
-      state = state.copyWith(stage: GameStage.showdown);
-      await Future.delayed(const Duration(seconds: 5));
+      await Future.delayed(const Duration(seconds: 15));
       state = state.copyWith(
         stage: GameStage.pregame,
         hasDealt: false,
@@ -297,13 +296,6 @@ class GameController extends StateNotifier<GameViewState> {
       ),
     );
   }
-
-  /// Returns a deterministic ordering for players for dealing/roles:
-  /// - Prefer previous round’s order (so dealer rotates predictably)
-  /// - Next tie-breakers: display name, then uid
-  List<Map<String, dynamic>> _orderPlayersForRound(
-    List<Map<String, dynamic>> players,
-  ) => orderPlayersForRoundInternal(this, players);
 
   /// Creates a brand new round in local state:
   /// - Validates there are enough cards, reshuffles if needed

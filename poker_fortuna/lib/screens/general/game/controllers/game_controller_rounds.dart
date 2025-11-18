@@ -116,11 +116,11 @@ Future<void> persistRound({
         ),
       );
 
-      Snackbar.show(
-        SnackbarDisplayType.SB_SUCCESS,
-        'Opened pregame for next round.',
-        context,
-      );
+      // Snackbar.show(
+      //   SnackbarDisplayType.SB_SUCCESS,
+      //   'Opened pregame for next round.',
+      //   context,
+      // );
       return;
     }
 
@@ -176,11 +176,11 @@ Future<void> persistRound({
           turnsRemaining: players.length,
         ),
       );
-      Snackbar.show(
-        SnackbarDisplayType.SB_SUCCESS,
-        'Started round ${controller.viewState.nextRoundNumber - 1} for game $gameId.',
-        context,
-      );
+      // Snackbar.show(
+      //   SnackbarDisplayType.SB_SUCCESS,
+      //   'Started round ${controller.viewState.nextRoundNumber - 1} for game $gameId.',
+      //   context,
+      // );
     } else {
       await DbGames.updateRound(
         gameId: gameId,
@@ -205,11 +205,11 @@ Future<void> persistRound({
           lastSavedRoundId: () => controller.viewState.currentRoundId,
         ),
       );
-      Snackbar.show(
-        SnackbarDisplayType.SB_INFO,
-        'Updated round ${controller.viewState.nextRoundNumber - 1} to stage ${gameStageToDisplay(controller.viewState.stage)}.',
-        context,
-      );
+      // Snackbar.show(
+      //   SnackbarDisplayType.SB_INFO,
+      //   'Updated round ${controller.viewState.nextRoundNumber - 1} to stage ${gameStageToDisplay(controller.viewState.stage)}.',
+      //   context,
+      // );
     }
 
     controller.setViewState(
@@ -218,6 +218,7 @@ Future<void> persistRound({
         currentRoundHands: payload.roundHands,
         currentTurnIndex: roleInfo.smallBlindIndex,
         turnsRemaining: payload.players.length,
+        showdownResults: const [],
       ),
     );
 

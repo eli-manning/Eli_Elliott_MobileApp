@@ -51,4 +51,4 @@ const String FS_KEY_BET_AMOUNT = 'bet_amount';
 
 const String FS_KEY_HIGHEST_BET_AMOUNT = 'highest_bet_amount';
 const String FS_KEY_AUTO_MUCK = 'auto_muck';
-
+const String FS_KEY_SHOWDOWN_RESULTS = 'showdown_results';

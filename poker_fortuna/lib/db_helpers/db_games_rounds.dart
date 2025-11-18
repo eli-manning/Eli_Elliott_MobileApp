@@ -37,6 +37,7 @@ Future<void> _updateRound({
   required String stage,
   required List<Map<String, dynamic>> players,
   required List<Map<String, dynamic>> tableCards,
+  List<Map<String, dynamic>>? showdownResults,
   int? dealerIndex,
   int? smallBlindIndex,
   int? bigBlindIndex,
@@ -52,6 +53,9 @@ Future<void> _updateRound({
     FS_KEY_PLAYERS: players,
     FS_KEY_TABLE_CARDS: tableCards,
   };
+  if (showdownResults != null) {
+    payload[FS_KEY_SHOWDOWN_RESULTS] = showdownResults;
+  }
   if (dealerIndex != null) {
     payload[FS_KEY_DEALER_INDEX] = dealerIndex;
   }
