@@ -11,6 +11,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:csc322_starter_app/providers/provider_user_profile.dart';
 import 'package:csc322_starter_app/screens/general/game/controllers/game_controller.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firestore_keys.dart';
 
@@ -225,5 +226,29 @@ class DbGames {
     required String gameId,
     required String roundId,
     required int amount,
-  }) => _addToPot(games: _games, gameId: gameId, roundId: roundId, amount: amount);
+  }) => _addToPot(
+    games: _games,
+    gameId: gameId,
+    roundId: roundId,
+    amount: amount,
+  );
+
+  static Future<bool> getMucked() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return false;
+
+    final doc = await _db.collection(FS_COL_IC_USER_PROFILES).doc(uid).get();
+
+    final data = doc.data();
+    return (data?[FS_KEY_AUTO_MUCK] as bool?) ?? false;
+  }
+
+  static Future<void> setMucked(bool mucked) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+
+    final userRef = _db.collection(FS_COL_IC_USER_PROFILES).doc(uid);
+
+    await userRef.set({FS_KEY_AUTO_MUCK: mucked}, SetOptions(merge: true));
+  }
 }
