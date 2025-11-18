@@ -79,12 +79,12 @@ class _PrimaryAppBar extends ConsumerState<WidgetPrimaryAppBar> {
       title: widget.title,
       elevation: 0,
       actions: [
-        IconButton(
-          icon: Icon(Icons.settings, color: Theme.of(context).colorScheme.secondary,),
-          onPressed: () {
-            context.push(ScreenSettings.routeName, extra: false);
-          },
-        ),
+        // IconButton(
+        //   icon: Icon(Icons.settings, color: Theme.of(context).colorScheme.secondary,),
+        //   onPressed: () {
+        //     context.push(ScreenSettings.routeName, extra: false);
+        //   },
+        // ),
         if (widget.actionButtons != null)
           ...widget.actionButtons!.map((e) {
             return e;

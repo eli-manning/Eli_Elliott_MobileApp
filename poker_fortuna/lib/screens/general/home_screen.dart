@@ -65,10 +65,6 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 29, 16, 0),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _handleCreateGame(context, ref),
-        child: const Icon(Icons.add),
-      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
