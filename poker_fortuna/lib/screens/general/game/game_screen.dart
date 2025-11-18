@@ -27,7 +27,7 @@ class GameScreen extends ConsumerWidget {
     final controller = ref.read(gameControllerProvider(initialGameId).notifier);
     final betController = TextEditingController();
 
-    final deck = ref.watch(cardsProvider);
+    ref.watch(cardsProvider);
     final hand = ref.watch(playerHandProvider);
     final table = ref.watch(tableCardProvider);
     final profile = ref.watch(providerUserProfile);
@@ -114,10 +114,6 @@ class GameScreen extends ConsumerWidget {
         ),
         body: Stack(
           children: [
-            // if(isShowdown)
-            //   ShowdownCard(
-            //     hands: state.solvedHands,
-            //   ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: SingleChildScrollView(
@@ -162,7 +158,6 @@ class GameScreen extends ConsumerWidget {
                       cards: table,
                       faceDownLimit: state.revealedTableCards,
                     ),
-                    const SizedBox(height: 20),
                     Center(
                       child: CardsSection(
                         title: 'Current hand (${hand.length}):',
@@ -258,6 +253,23 @@ class GameScreen extends ConsumerWidget {
                 ),
               ),
             ),
+            if (isShowdown && state.showdownResults.isNotEmpty) ...[
+              Positioned.fill(
+                child: ModalBarrier(
+                  color: Colors.black.withValues(alpha: 0.64),
+                  dismissible: false,
+                ),
+              ),
+              Align(
+                alignment: Alignment.center,
+                child: ShowdownCard(
+                  results: state.showdownResults,
+                  potAmount: state.potAmount,
+                  tableCards: table,
+                  playerHands: state.currentRoundHands,
+                ),
+              ),
+            ],
           ],
         ),
         bottomNavigationBar: RoleChip(
@@ -266,17 +278,5 @@ class GameScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-
-class _KeyValueText extends StatelessWidget {
-  const _KeyValueText({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text('$label: $value', style: Theme.of(context).textTheme.bodySmall);
   }
 }

@@ -123,6 +123,7 @@ void attachRoundListener(GameController controller, String gameId) {
       data[FS_KEY_TURNS_LEFT],
       fallback: rolePlayers.length,
     );
+    final showdownResults = _parseShowdownResults(data);
 
     controller.setViewState(controller.viewState.copyWith(
       playersWithRoles: rolePlayers,
@@ -139,6 +140,7 @@ void attachRoundListener(GameController controller, String gameId) {
       potAmount: currentPot,
       currentBetAmount: highestBet,
       playerBets: syncedPlayerBets,
+      showdownResults: showdownResults,
     ));
 
     final needsLobbyPlayers =
@@ -307,6 +309,31 @@ List<Map<String, dynamic>> _playersWithRoles(
   }
 
   return players;
+}
+
+List<Map<String, dynamic>> _parseShowdownResults(
+  Map<String, dynamic> data,
+) {
+  final raw = data[FS_KEY_SHOWDOWN_RESULTS];
+  if (raw is! List) return const [];
+
+  final results = <Map<String, dynamic>>[];
+  for (final entry in raw) {
+    if (entry is! Map) continue;
+    final map = Map<String, dynamic>.from(entry.cast<String, dynamic>());
+    final rawCards = (map['cards'] as List?) ?? const [];
+    final cards = rawCards
+        .whereType<Map>()
+        .map(
+          (card) => PokerCard.fromJson(
+            Map<String, dynamic>.from(card.cast<String, dynamic>()),
+          ),
+        )
+        .toList();
+    map['cards'] = cards;
+    results.add(map);
+  }
+  return results;
 }
 
 class _TableState {

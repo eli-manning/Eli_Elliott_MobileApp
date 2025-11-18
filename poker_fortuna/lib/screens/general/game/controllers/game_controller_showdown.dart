@@ -157,14 +157,53 @@ Future<void> showdown({required GameController controller}) async {
     entry[FS_KEY_CHIPS] = chips + winnings;
   }
 
+  final Map<String, bool> autoMuckFlags =
+      await _loadAutoMuckFlags(playersMeta);
+  final List<Map<String, dynamic>> showdownResults = [];
+  final List<Map<String, dynamic>> showdownPayload = [];
+  for (final Map<String, dynamic> entry in playersMeta) {
+    final String playerId = (entry[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
+    if (playerId.isEmpty) continue;
+
+    final bool hasFolded = _playerHasFolded(entry);
+    final Hand? solved = solvedHands[playerId];
+    final bool isWinner = winnerIds.contains(playerId);
+    final bool autoMuck = autoMuckFlags[playerId] ?? false;
+    final bool shouldReveal = isWinner || (!autoMuck && !hasFolded);
+    final List<PokerCard> visibleCards = shouldReveal && solved != null
+        ? _solverCardsToPokerCards(solved.cards)
+        : <PokerCard>[];
+
+    final Map<String, dynamic> result = <String, dynamic>{
+      'userId': playerId,
+      'displayName': entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? 'Player',
+      'handName': hasFolded
+          ? 'Folded'
+          : (solved?.name ?? 'Hand unavailable'),
+      'handDescription': hasFolded ? '' : (solved?.descr ?? ''),
+      'isWinner': isWinner,
+      'autoMuck': autoMuck,
+      'showCards': visibleCards.isNotEmpty,
+      'payout': payouts[playerId] ?? 0,
+      'cards': visibleCards,
+      'hasFolded': hasFolded,
+    };
+    showdownResults.add(result);
+    showdownPayload.add({
+      ...result,
+      'cards': visibleCards.map((card) => card.toJson()).toList(),
+    });
+  }
+
   // Apply new state: pot is now empty, bets cleared.
   controller.setViewState(
     controller.viewState.copyWith(
+      stage: GameStage.showdown,
       playersWithRoles: updatedPlayersWithRoles,
       currentRoundPlayersMeta: playersMeta,
-      potAmount: 0,
       playerBets: const <String, int>{},
-      currentBetAmount: 0,
+      showdownResults: showdownResults,
+      solvedHands: solvedList,
     ),
   );
 
@@ -178,13 +217,12 @@ Future<void> showdown({required GameController controller}) async {
   await DbGames.updateRound(
     gameId: gameId,
     roundId: roundId,
-    stage: gameStageToKey(controller.viewState.stage),
+    stage: gameStageToKey(GameStage.showdown),
     players: updatedPlayersWithRoles,
     tableCards: tablePayload,
-    potAmount: 0,
-    highestBet: 0,
     turnIndex: controller.viewState.currentTurnIndex,
     turnsLeft: controller.viewState.turnsRemaining,
+    showdownResults: showdownPayload,
   );
 
   // Sync per-player chip totals to other locations.
@@ -283,4 +321,62 @@ const Map<String, String> _suitLookup = <String, String>{
   'd': 'd',
   'clubs': 'c',
   'c': 'c',
+};
+
+Future<Map<String, bool>> _loadAutoMuckFlags(
+  List<Map<String, dynamic>> players,
+) async {
+  final Map<String, bool> flags = <String, bool>{};
+  await Future.wait(players.map((player) async {
+    final String playerId = (player[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
+    if (playerId.isEmpty) return;
+    try {
+      final value = await DbGames.getMucked(playerId);
+      flags[playerId] = value;
+    } catch (_) {
+      flags[playerId] = false;
+    }
+  }));
+  return flags;
+}
+
+List<PokerCard> _solverCardsToPokerCards(List<dynamic> solverCards) {
+  return solverCards
+      .map((card) => _solverStringToPokerCard(card.toString()))
+      .toList();
+}
+
+PokerCard _solverStringToPokerCard(String value) {
+  if (value.length < 2) {
+    return PokerCard(rank: '?', suit: 'unknown');
+  }
+  final String suitKey = value.substring(value.length - 1).toLowerCase();
+  final String rankKey = value.substring(0, value.length - 1).toUpperCase();
+
+  final String suit = _solverSuitLookup[suitKey] ?? 'Unknown';
+  final String rank = _solverRankLookup[rankKey] ?? rankKey;
+  return PokerCard(rank: rank, suit: suit);
+}
+
+const Map<String, String> _solverRankLookup = <String, String>{
+  'A': 'Ace',
+  'K': 'King',
+  'Q': 'Queen',
+  'J': 'Jack',
+  '10': '10',
+  '9': '9',
+  '8': '8',
+  '7': '7',
+  '6': '6',
+  '5': '5',
+  '4': '4',
+  '3': '3',
+  '2': '2',
+};
+
+const Map<String, String> _solverSuitLookup = <String, String>{
+  's': 'Spades',
+  'h': 'Hearts',
+  'd': 'Diamonds',
+  'c': 'Clubs',
 };
