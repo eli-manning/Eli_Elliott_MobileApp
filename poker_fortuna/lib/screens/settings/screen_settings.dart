@@ -13,6 +13,7 @@
 // Flutter external package imports
 import 'package:csc322_starter_app/db_helpers/db_games.dart';
 import 'package:csc322_starter_app/main.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -58,7 +59,7 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
     _providerUserProfile = ref.read(providerUserProfile);
 
     // Get saved auto-muck setting
-    final mucked = await DbGames.getMucked();
+    final mucked = await DbGames.getMucked(FirebaseAuth.instance.currentUser!.uid);
 
     if (!mounted) return;
 
