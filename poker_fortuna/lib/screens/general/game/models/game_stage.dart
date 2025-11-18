@@ -1,4 +1,4 @@
-enum GameStage { pregame, preflop, flop, turn, river }
+enum GameStage { pregame, preflop, flop, turn, river, showdown }
 
 String gameStageToKey(GameStage stage) {
   switch (stage) {
@@ -12,6 +12,8 @@ String gameStageToKey(GameStage stage) {
       return 'turn';
     case GameStage.river:
       return 'river';
+    case GameStage.showdown:
+      return 'showdown';
   }
 }
 
@@ -25,6 +27,8 @@ GameStage gameStageFromKey(String? key) {
       return GameStage.turn;
     case 'river':
       return GameStage.river;
+    case 'showdown':
+      return GameStage.showdown;
     case 'pregame':
     default:
       return GameStage.pregame;

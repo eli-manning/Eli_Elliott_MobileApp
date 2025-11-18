@@ -126,6 +126,7 @@ class DbGames {
     int? turnIndex,
     int? turnsLeft,
     int? highestBet,
+    int? potAmount,
   }) => _updateRound(
     games: _games,
     gameId: gameId,
@@ -139,6 +140,7 @@ class DbGames {
     turnIndex: turnIndex,
     turnsLeft: turnsLeft,
     highestBet: highestBet,
+    potAmount: potAmount,
   );
 
   static Future<void> nextPlayerTurn({

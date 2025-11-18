@@ -23,6 +23,7 @@ class GameViewState {
     this.turnsRemaining = 0,
     this.smallBlindAmount = 0,
     this.bigBlindAmount = 0,
+    this.showdownResults = const [],
   });
 
   final bool hasDealt;
@@ -44,6 +45,7 @@ class GameViewState {
   final int turnsRemaining;
   final int smallBlindAmount;
   final int bigBlindAmount;
+  final List<Map<String, dynamic>> showdownResults;
 
   GameViewState copyWith({
     bool? hasDealt,
@@ -65,6 +67,7 @@ class GameViewState {
     int? turnsRemaining,
     int? smallBlindAmount,
     int? bigBlindAmount,
+    List<Map<String, dynamic>>? showdownResults,
   }) {
     return GameViewState(
       hasDealt: hasDealt ?? this.hasDealt,
@@ -91,6 +94,7 @@ class GameViewState {
       turnsRemaining: turnsRemaining ?? this.turnsRemaining,
       smallBlindAmount: smallBlindAmount ?? this.smallBlindAmount,
       bigBlindAmount: bigBlindAmount ?? this.bigBlindAmount,
+      showdownResults: showdownResults ?? this.showdownResults,
     );
   }
 
