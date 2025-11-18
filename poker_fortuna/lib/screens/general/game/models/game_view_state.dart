@@ -1,4 +1,5 @@
 import 'package:csc322_starter_app/models/card.dart';
+import 'package:poker_solver/hand.dart';
 
 import 'game_stage.dart';
 
@@ -24,6 +25,7 @@ class GameViewState {
     this.smallBlindAmount = 0,
     this.bigBlindAmount = 0,
     this.showdownResults = const [],
+    this.solvedHands = const [],
   });
 
   final bool hasDealt;
@@ -46,6 +48,7 @@ class GameViewState {
   final int smallBlindAmount;
   final int bigBlindAmount;
   final List<Map<String, dynamic>> showdownResults;
+  final List<Hand> solvedHands;
 
   GameViewState copyWith({
     bool? hasDealt,
@@ -68,6 +71,7 @@ class GameViewState {
     int? smallBlindAmount,
     int? bigBlindAmount,
     List<Map<String, dynamic>>? showdownResults,
+    List<Hand>? solvedHands,
   }) {
     return GameViewState(
       hasDealt: hasDealt ?? this.hasDealt,
@@ -95,6 +99,7 @@ class GameViewState {
       smallBlindAmount: smallBlindAmount ?? this.smallBlindAmount,
       bigBlindAmount: bigBlindAmount ?? this.bigBlindAmount,
       showdownResults: showdownResults ?? this.showdownResults,
+      solvedHands: solvedHands ?? this.solvedHands,
     );
   }
 

@@ -114,8 +114,10 @@ class GameScreen extends ConsumerWidget {
         ),
         body: Stack(
           children: [
-            if(isShowdown)
-              ShowdownCard(),
+            // if(isShowdown)
+            //   ShowdownCard(
+            //     hands: state.solvedHands,
+            //   ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: SingleChildScrollView(

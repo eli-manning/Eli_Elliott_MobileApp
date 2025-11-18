@@ -34,6 +34,37 @@ Future<void> showdown({required GameController controller}) async {
   final Map<String, List<PokerCard>> roundHands =
       controller.viewState.currentRoundHands;
 
+  // PokerCard _solverStringToPokerCard(String str) {
+  //   if (str.length < 2) return PokerCard(rank: 'A', suit: 'spades'); // fallback
+  //   final rankChar = str[0].toUpperCase();
+  //   final suitChar = str[1].toLowerCase();
+  //   final suitMap = {
+  //     's': 'spades',
+  //     'h': 'hearts',
+  //     'd': 'diamonds',
+  //     'c': 'clubs',
+  //   };
+  //   final rankMap = {
+  //     '2': '2',
+  //     '3': '3',
+  //     '4': '4',
+  //     '5': '5',
+  //     '6': '6',
+  //     '7': '7',
+  //     '8': '8',
+  //     '9': '9',
+  //     'T': '10',
+  //     'J': 'jack',
+  //     'Q': 'queen',
+  //     'K': 'king',
+  //     'A': 'ace',
+  //   };
+  //   return PokerCard(
+  //     rank: rankMap[rankChar] ?? 'A',
+  //     suit: suitMap[suitChar] ?? 'spades',
+  //   );
+  // }
+
   // Build solved hands for all players who have not folded.
   final Map<String, Hand> solvedHands = <String, Hand>{};
   for (final Map<String, dynamic> player in playersMeta) {
@@ -59,6 +90,11 @@ Future<void> showdown({required GameController controller}) async {
     converted.addAll(communityStrings);
 
     final Hand solved = Hand.solveHand(converted);
+
+    // if (solved.cards.isEmpty) {
+    //   solved.cards = converted.map((s) => _solverStringToPokerCard(s)).toList();
+    // }
+
     solvedHands[playerId] = solved;
   }
 
