@@ -25,7 +25,7 @@ Future<String> _addRound({
     FS_KEY_BIG_BLIND_INDEX: bigBlindIndex,
     FS_KEY_TURN_INDEX: smallBlindIndex,
     FS_KEY_TURNS_LEFT: players.length,
-    FS_KEY_HIGHEST_BET_AMOUNT: 0
+    FS_KEY_HIGHEST_BET_AMOUNT: 0,
   });
   return docRef.id;
 }
@@ -43,6 +43,7 @@ Future<void> _updateRound({
   int? turnIndex,
   int? turnsLeft,
   int? highestBet,
+  int? potAmount,
 }) async {
   final roundRef = games.doc(gameId).collection(FS_SUBCOL_ROUNDS).doc(roundId);
 
@@ -69,7 +70,9 @@ Future<void> _updateRound({
   if (turnsLeft != null) {
     payload[FS_KEY_HIGHEST_BET_AMOUNT] = highestBet;
   }
-
+  if (potAmount != null) {
+    payload[FS_KEY_GAME_POT_AMOUNT] = potAmount;
+  }
   await roundRef.update(payload);
 }
 
@@ -94,13 +97,21 @@ Future<void> _addToPot({
   required String roundId,
   required int amount,
 }) async {
-  final roundRef = await games.doc(gameId).collection(FS_SUBCOL_ROUNDS).doc(roundId).get();
+  final roundRef = await games
+      .doc(gameId)
+      .collection(FS_SUBCOL_ROUNDS)
+      .doc(roundId)
+      .get();
   final data = roundRef.data();
 
   if (data == null) return;
   final currentPot = data[FS_KEY_GAME_POT_AMOUNT];
-  final payload = <String, dynamic>{FS_KEY_GAME_POT_AMOUNT: currentPot + amount};
-  await games.doc(gameId).collection(FS_SUBCOL_ROUNDS).doc(roundId).update(payload);
+  final payload = <String, dynamic>{
+    FS_KEY_GAME_POT_AMOUNT: currentPot + amount,
+  };
+  await games
+      .doc(gameId)
+      .collection(FS_SUBCOL_ROUNDS)
+      .doc(roundId)
+      .update(payload);
 }
-
-

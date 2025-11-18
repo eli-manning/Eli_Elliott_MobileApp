@@ -16,6 +16,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:poker_solver/hand.dart';
 
 import '../models/game_stage.dart';
 import '../models/game_view_state.dart';
@@ -24,6 +25,7 @@ part 'game_controller_init.dart';
 part 'game_controller_players.dart';
 part 'game_controller_rounds.dart';
 part 'game_controller_betting.dart';
+part 'game_controller_showdown.dart';
 
 /// Exposes a [GameController] instance keyed by an optional initial gameId.
 /// - autoDispose: controller will be disposed when no longer listened to.
@@ -102,6 +104,7 @@ class GameController extends StateNotifier<GameViewState> {
     // River completed → open a NEW empty pregame round (do NOT overwrite the finished round)
     else if (state.stage == GameStage.river) {
       // mark pregame in local state so _persistRound creates a new empty round
+      await showdown(controller: this);
       state = state.copyWith(
         stage: GameStage.pregame,
         hasDealt: false,
@@ -319,6 +322,7 @@ class GameController extends StateNotifier<GameViewState> {
       playerBets: const {},
       currentBetAmount: 0,
       potAmount: 0,
+      showdownResults: const [],
     );
   }
 

@@ -40,6 +40,7 @@ Future<bool> startNewRound({
       turnsRemaining: orderedPlayers.length,
       bigBlindAmount: bigBlind,
       smallBlindAmount: smallBlind,
+      showdownResults: const [],      
     ),
   );
 
