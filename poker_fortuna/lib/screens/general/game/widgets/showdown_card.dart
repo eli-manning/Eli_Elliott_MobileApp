@@ -2,6 +2,7 @@ import 'package:csc322_starter_app/models/card.dart';
 import 'package:csc322_starter_app/screens/general/game/widgets/widget_poker_card.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class ShowdownCard extends StatelessWidget {
   const ShowdownCard({
@@ -61,8 +62,13 @@ class ShowdownCard extends StatelessWidget {
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                           ),
+                          const Icon(
+                            FontAwesomeIcons.coins,
+                            size: 18,
+                            color: Colors.amber,
+                          ),
                           Text(
-                            'Pot ${potAmount > 0 ? potAmount : 0}',
+                            ' ${potAmount > 0 ? potAmount : 0}',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ],
@@ -177,14 +183,14 @@ class _PlayerShowdownRow extends StatelessWidget {
                 Text(
                   hasFolded
                       ? 'Folded'
-                      : (result['handName'] as String?) ?? 'Hand unavailable',
+                      : showCards ? (result['handName'] as String?) ?? 'Hand unavailable' : 'Cards hidden',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(
                     context,
                   ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                if (!hasFolded)
+                if (!hasFolded && showCards)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
