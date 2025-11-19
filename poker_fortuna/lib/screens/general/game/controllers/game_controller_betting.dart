@@ -1,15 +1,16 @@
 part of 'game_controller.dart';
 
 /// Top-level bet handler used by the UI.
-Future<void> handleBet(
+Future<_BetUpdate?> handleBet(
   GameController controller,
   String playerId,
   int amount, {
   bool? init,
   bool? call,
+  bool applyState = true,
 }) async {
   if (call == null) {
-    if (amount <= 0) return;
+    if (amount <= 0) return null;
   }
   var turnsLeft =  controller.viewState.turnsRemaining;
 
@@ -33,19 +34,19 @@ Future<void> handleBet(
     chipsThisAction = max(0, targetTotalBet - previousBet);
   }
 
-  if (chipsThisAction <= 0 && call != true) return;
+  if (chipsThisAction <= 0 && call != true) return null;
 
-  final betUpdate = _prepareBetUpdate(controller, playerId, chipsThisAction);
-  if (betUpdate == null) return;
+  final preparedBet = _prepareBetUpdate(controller, playerId, chipsThisAction);
+  if (preparedBet == null) return null;
 
-  final betAmount = betUpdate.betAmount;
+  final betAmount = preparedBet.betAmount;
 
   currentBets[playerId] = previousBet + betAmount;
 
   final newPot = controller.viewState.potAmount + betAmount;
   final newCurrentBet = currentBets.values.fold(0, (a, b) => a > b ? a : b);
 
-  final playersWithBetAmounts = betUpdate.playersWithRoles.map((player) {
+  final playersWithBetAmounts = preparedBet.playersWithRoles.map((player) {
     final updated = Map<String, dynamic>.from(player);
     final uid = updated[FS_KEY_PLAYER_USER_ID] as String?;
     if (uid != null) {
@@ -82,23 +83,29 @@ Future<void> handleBet(
     );
   }
 
-  controller.setViewState(
-    controller.viewState.copyWith(
-      playersWithRoles: playersWithBetAmounts,
-      currentRoundPlayersMeta: betUpdate.roundMeta,
-      playerBets: currentBets,
-      potAmount: newPot,
-      currentBetAmount: newCurrentBet,
-    ),
+  final betState = _BetUpdate(
+    betAmount: betAmount,
+    remainingChips: preparedBet.remainingChips,
+    playersWithRoles: playersWithBetAmounts,
+    roundMeta: preparedBet.roundMeta,
+    playerBets: currentBets,
+    potAmount: newPot,
+    currentBetAmount: newCurrentBet,
   );
 
+  if (applyState) {
+    _applyBetUpdate(controller, betState);
+  }
+
   unawaited(
-    _syncGamePlayerChips(controller, playerId, betUpdate.remainingChips),
+    _syncGamePlayerChips(controller, playerId, preparedBet.remainingChips),
   );
+
+  return betState;
 }
 
 /// Prepares a sanitized bet (clamped to available chips).
-_BetUpdate? _prepareBetUpdate(
+_PreparedBet? _prepareBetUpdate(
   GameController controller,
   String playerId,
   int requestedAmount,
@@ -120,11 +127,23 @@ _BetUpdate? _prepareBetUpdate(
   _assignChips(players, playerId, remaining, controller);
   _assignChips(meta, playerId, remaining, controller);
 
-  return _BetUpdate(
+  return _PreparedBet(
     betAmount: betAmount,
     remainingChips: remaining,
     playersWithRoles: players,
     roundMeta: meta,
+  );
+}
+
+void _applyBetUpdate(GameController controller, _BetUpdate update) {
+  controller.setViewState(
+    controller.viewState.copyWith(
+      playersWithRoles: update.playersWithRoles,
+      currentRoundPlayersMeta: update.roundMeta,
+      playerBets: update.playerBets,
+      potAmount: update.potAmount,
+      currentBetAmount: update.currentBetAmount,
+    ),
   );
 }
 
@@ -216,17 +235,69 @@ Future<void> _syncGamePlayerChips(
   }
 }
 
-void handleFold(GameController controller, int turnIndex) {
-  DbGames.foldPlayer(
+Future<bool> handleFold(GameController controller, int turnIndex) async {
+  await DbGames.foldPlayer(
     gameId: controller.viewState.activeGameId!,
     roundId: controller.viewState.currentRoundId!,
     turnIndex: turnIndex,
   );
+
+  final updatedMeta = List<Map<String, dynamic>>.from(
+    controller.viewState.currentRoundPlayersMeta,
+  );
+
+  String? foldedPlayerId;
+  if (turnIndex >= 0 && turnIndex < updatedMeta.length) {
+    final entry = Map<String, dynamic>.from(updatedMeta[turnIndex]);
+    entry[FS_KEY_HAS_FOLDED] = true;
+    foldedPlayerId = entry[FS_KEY_PLAYER_USER_ID] as String?;
+    updatedMeta[turnIndex] = entry;
+  }
+
+  final updatedPlayersWithRoles = controller.viewState.playersWithRoles
+      .map((player) {
+        final map = Map<String, dynamic>.from(player);
+        if (foldedPlayerId != null &&
+            map[FS_KEY_PLAYER_USER_ID] == foldedPlayerId) {
+          map[FS_KEY_HAS_FOLDED] = true;
+        }
+        return map;
+      })
+      .toList();
+
+  controller.setViewState(
+    controller.viewState.copyWith(
+      currentRoundPlayersMeta: updatedMeta,
+      playersWithRoles: updatedPlayersWithRoles,
+    ),
+  );
+
+  return _activePlayersRemaining(updatedMeta) <= 1;
 }
 
 /// Immutable summary of a bet mutation.
 class _BetUpdate {
   const _BetUpdate({
+    required this.betAmount,
+    required this.remainingChips,
+    required this.playersWithRoles,
+    required this.roundMeta,
+    required this.playerBets,
+    required this.potAmount,
+    required this.currentBetAmount,
+  });
+
+  final int betAmount;
+  final int remainingChips;
+  final List<Map<String, dynamic>> playersWithRoles;
+  final List<Map<String, dynamic>> roundMeta;
+  final Map<String, int> playerBets;
+  final int potAmount;
+  final int currentBetAmount;
+}
+
+class _PreparedBet {
+  const _PreparedBet({
     required this.betAmount,
     required this.remainingChips,
     required this.playersWithRoles,
