@@ -268,6 +268,11 @@ Map<String, int> _calculatePayouts(int potAmount, List<String> winnerIds) {
   return payouts;
 }
 
+// Returns true if this player has folded.
+bool _playerHasFolded(Map<String, dynamic> player) {
+  final dynamic foldedRaw = player[FS_KEY_HAS_FOLDED];
+  return foldedRaw == true || foldedRaw == 'true';
+}
 
 // Convert internal PokerCard into the string format expected by poker_solver.
 String _cardToSolverString(PokerCard card) {

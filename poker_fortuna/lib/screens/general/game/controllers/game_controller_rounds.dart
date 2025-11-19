@@ -268,28 +268,20 @@ Future<void> advanceTurn(
   GameController controller,
   BuildContext context,
 ) async {
-  final players = controller.viewState.playersWithRoles.isNotEmpty
-      ? controller.viewState.playersWithRoles
-      : controller.viewState.currentRoundPlayersMeta;
+  final players = controller.viewState.currentRoundPlayersMeta;
   if (players.isEmpty) return;
 
   final gameId = controller.viewState.activeGameId;
   final roundId = controller.viewState.currentRoundId;
   if (gameId == null || roundId == null) return;
 
-  final nextIndex = _nextTurnIndexSkippingFolded(
-    players,
-    controller.viewState.currentTurnIndex,
-  );
+  final currentIndex = controller.viewState.currentTurnIndex;
+  final base = currentIndex >= 0 ? currentIndex : -1;
+  final nextIndex = (base + 1) % players.length;
+
   final remainingTurns = _calculateTurnsRemaining(
     players.length,
     controller.viewState.turnsRemaining,
-  );
-  await DbGames.nextPlayerTurn(
-    gameId: gameId,
-    roundId: roundId,
-    nextTurnIndex: nextIndex,
-    turnsLeft: remainingTurns,
   );
   controller.setViewState(
     controller.viewState.copyWith(
@@ -302,6 +294,19 @@ Future<void> advanceTurn(
     // will open a NEW empty pregame round (leaving finished round intact).
     await controller.handlePlayPressed(context);
   }
+  await DbGames.nextPlayerTurn(
+    gameId: gameId,
+    roundId: roundId,
+    nextTurnIndex: nextIndex,
+    turnsLeft: controller.viewState.turnsRemaining,
+  );
+
+  final updatedPlayers = controller.viewState.currentRoundPlayersMeta;
+
+  final hasFolded = updatedPlayers[nextIndex][FS_KEY_HAS_FOLDED];
+  if (hasFolded == true || hasFolded == 'true') {
+    await advanceTurn(controller, context);
+  }
 }
 
 int _calculateTurnsRemaining(int playerCount, int currentRemaining) {
@@ -309,41 +314,6 @@ int _calculateTurnsRemaining(int playerCount, int currentRemaining) {
   if (currentRemaining <= 0) return 0;
   final next = currentRemaining - 1;
   return next < 0 ? 0 : next;
-}
-
-int _nextTurnIndexSkippingFolded(
-  List<Map<String, dynamic>> players,
-  int currentIndex,
-) {
-  if (players.isEmpty) return -1;
-  final total = players.length;
-  var nextIndex = currentIndex >= 0 ? (currentIndex + 1) % total : 0;
-  var searched = 0;
-
-  while (searched < total) {
-    if (!_playerHasFolded(players[nextIndex])) {
-      return nextIndex;
-    }
-    nextIndex = (nextIndex + 1) % total;
-    searched++;
-  }
-
-  return currentIndex >= 0 ? currentIndex : 0;
-}
-
-bool _playerHasFolded(Map<String, dynamic> player) {
-  final hasFolded = player[FS_KEY_HAS_FOLDED];
-  return hasFolded == true || hasFolded == 'true';
-}
-
-int _activePlayersRemaining(List<Map<String, dynamic>> players) {
-  var count = 0;
-  for (final player in players) {
-    if (!_playerHasFolded(player)) {
-      count++;
-    }
-  }
-  return count;
 }
 
 /// Makes sure enough cards remain in the deck to deal the next round.

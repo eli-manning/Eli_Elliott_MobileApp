@@ -125,7 +125,6 @@ class _GameEditScreenState extends ConsumerState<GameEditScreen> {
         final map = Map<String, dynamic>.from(entry.cast<String, dynamic>());
         final id = (map[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
         if (id.isEmpty) continue;
-        if ((map[FS_KEY_PLAYER_ACTIVE] as bool?) != true) continue;
         players.add(
           _PlayerOption(
             id: id,
@@ -139,7 +138,6 @@ class _GameEditScreenState extends ConsumerState<GameEditScreen> {
         final map = Map<String, dynamic>.from(value.cast<String, dynamic>());
         final id = (map[FS_KEY_PLAYER_USER_ID] as String?) ?? key;
         if (id.isEmpty) return;
-        if ((map[FS_KEY_PLAYER_ACTIVE] as bool?) != true) return;
         players.add(
           _PlayerOption(
             id: id,
