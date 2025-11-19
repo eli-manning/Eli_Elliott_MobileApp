@@ -367,12 +367,36 @@ class GameController extends StateNotifier<GameViewState> {
   /// - Updates local pot, per-player bets, and chips
   /// - Syncs Firestore round
   Future<void> placeBet(BuildContext context, String playerId, int amount, {bool? call}) async {
-      await handleBet(this, playerId, amount, call: call);
+      final previousRoundId = state.currentRoundId;
+      final betState = await handleBet(
+        this,
+        playerId,
+        amount,
+        call: call,
+        applyState: false,
+      );
+      if (betState == null) return;
       await advanceTurn(this, context);
+      if (state.currentRoundId == previousRoundId) {
+        _applyBetUpdate(this, betState);
+      }
   }
 
   Future<void> fold(BuildContext context, int turnIndex) async {
-    handleFold(this, turnIndex);
+    final roundEnded = await handleFold(this, turnIndex);
+    if (roundEnded) {
+      final tableCards = _ref.read(tableCardProvider);
+      final revealCount = min(tableCards.length, 5);
+      setViewState(
+        state.copyWith(
+          stage: GameStage.river,
+          revealedTableCards: revealCount,
+          turnsRemaining: 0,
+        ),
+      );
+      await handlePlayPressed(context);
+      return;
+    }
     await advanceTurn(this, context);
   }
   Future<void> check(BuildContext context, int turnIndex) async {
