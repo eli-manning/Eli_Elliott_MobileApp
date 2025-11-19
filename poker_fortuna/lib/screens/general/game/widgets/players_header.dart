@@ -84,26 +84,50 @@ class _PlayerBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: isCurrentTurn
-                  ? Border.all(color: Colors.green, width: 3)
-                  : null,
-            ),
-            child: CircleAvatar(
-              radius: 16,
-              backgroundColor: color.withValues(alpha: 0.2),
-              child: Text(
-                initials,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: Colors.white
+          // Avatar + role icon stacked
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: isCurrentTurn
+                      ? Border.all(color: Colors.green, width: 3)
+                      : null,
+                ),
+                child: CircleAvatar(
+                  radius: 16,
+                  backgroundColor: color.withValues(alpha: 0.2),
+                  child: Text(
+                    initials,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
-            ),
+              // Small role icon in top-right over the avatar
+              if (role.isNotEmpty)
+                Positioned(
+                  top: -2,
+                  right: -2,
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.7),
+                      shape: BoxShape.circle,
+                    ),
+                    child: FaIcon(
+                      _roleIcon(role),
+                      size: 11,
+                      color: color,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(width: 8),
           Column(
@@ -126,11 +150,10 @@ class _PlayerBadge extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(width: 8),
-          FaIcon(_roleIcon(role), size: 16, color: color),
         ],
       ),
     );
+
   }
 
   Color _roleColor(String role, ColorScheme scheme) {
