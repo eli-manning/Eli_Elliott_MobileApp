@@ -102,10 +102,13 @@ class GameController extends StateNotifier<GameViewState> {
       if (!started) return; // abort on failure (e.g., not enough cards)
     }
     // River completed → open a NEW empty pregame round (do NOT overwrite the finished round)
-    else if (state.stage == GameStage.river) {
+    else if (state.stage == GameStage.river ||
+        state.stage == GameStage.showdown) {
       // mark pregame in local state so _persistRound creates a new empty round
-      await showdown(controller: this);
-      await Future.delayed(const Duration(seconds: 15));
+      if (state.stage == GameStage.river) {
+        await showdown(controller: this);
+        await Future.delayed(const Duration(seconds: 10));
+      }
       state = state.copyWith(
         stage: GameStage.pregame,
         hasDealt: false,
@@ -113,10 +116,11 @@ class GameController extends StateNotifier<GameViewState> {
         currentTurnIndex: -1,
         turnsRemaining: 0,
       );
-      await _persistRound(
+
+      await persistRound(
+        controller: this,
         context: context,
-        createNewRound:
-            true, // <-- key change: create a brand-new pregame round
+        createNewRound: true,
         profile: profile,
       );
       _clear(); // clear local providers after we opened the empty pregame round
@@ -141,7 +145,8 @@ class GameController extends StateNotifier<GameViewState> {
     }
 
     // Persist round state (new or updated) to Firestore
-    await _persistRound(
+    await persistRound(
+      controller: this,
       context: context,
       createNewRound: createNewRound,
       profile: profile,
@@ -220,7 +225,8 @@ class GameController extends StateNotifier<GameViewState> {
       profile: profile,
       context: context,
     );
-    final canLeave = (!isOwner || players.length <= 1) && state.stage == GameStage.pregame;
+    final canLeave =
+        (!isOwner || players.length <= 1) && state.stage == GameStage.pregame;
 
     // Ask the user
     final result = await showDialog<bool>(
@@ -291,8 +297,7 @@ class GameController extends StateNotifier<GameViewState> {
     if (state.stage != GameStage.pregame || state.hasDealt) return;
     setViewState(
       state.copyWith(
-        currentRoundPlayersMeta:
-            List<Map<String, dynamic>>.from(players),
+        currentRoundPlayersMeta: List<Map<String, dynamic>>.from(players),
       ),
     );
   }
@@ -366,16 +371,26 @@ class GameController extends StateNotifier<GameViewState> {
   /// - Clamps bet to available chips
   /// - Updates local pot, per-player bets, and chips
   /// - Syncs Firestore round
-  Future<void> placeBet(BuildContext context, String playerId, int amount, {bool? call}) async {
-      await handleBet(this, playerId, amount, call: call);
-      await advanceTurn(this, context);
+  Future<void> placeBet(
+    BuildContext context,
+    String playerId,
+    int amount,
+  ) async {
+    await handleBet(this, playerId, amount);
+    await advanceTurn(this, context);
   }
 
   Future<void> fold(BuildContext context, int turnIndex) async {
     await handleFold(this, turnIndex, context);
     await advanceTurn(this, context);
   }
+
   Future<void> check(BuildContext context, int turnIndex) async {
+    await advanceTurn(this, context);
+  }
+
+  Future<void> call(BuildContext context, String playerId) async {
+    await handleCall(this, playerId);
     await advanceTurn(this, context);
   }
 }

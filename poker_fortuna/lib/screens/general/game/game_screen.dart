@@ -7,6 +7,7 @@ import 'package:csc322_starter_app/screens/general/game/widgets/showdown_card.da
 import 'package:csc322_starter_app/screens/general/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,6 +16,10 @@ import 'models/game_stage.dart';
 import 'widgets/cards_section.dart';
 import 'widgets/players_header.dart';
 import 'widgets/role_chip.dart';
+
+final actionInProgressProvider = StateProvider.autoDispose<bool>(
+  (ref) => false,
+);
 
 class GameScreen extends ConsumerWidget {
   const GameScreen({super.key, this.initialGameId});
@@ -26,6 +31,7 @@ class GameScreen extends ConsumerWidget {
     final state = ref.watch(gameControllerProvider(initialGameId));
     final controller = ref.read(gameControllerProvider(initialGameId).notifier);
     final betController = TextEditingController();
+    final actionInProgress = ref.watch(actionInProgressProvider);
 
     ref.watch(cardsProvider);
     final hand = ref.watch(playerHandProvider);
@@ -37,7 +43,12 @@ class GameScreen extends ConsumerWidget {
         state.currentTurnIndex < state.currentRoundPlayersMeta.length &&
         state.currentRoundPlayersMeta[state
                 .currentTurnIndex][FS_KEY_PLAYER_USER_ID] ==
-            profile.uid;
+            profile.uid &&
+        !(state.currentRoundPlayersMeta[state
+                    .currentTurnIndex][FS_KEY_HAS_FOLDED]
+                as bool? ??
+            false) &&
+        !actionInProgress;
 
     final uid = profile.uid;
     final me = state.playersWithRoles.firstWhere(
@@ -127,32 +138,7 @@ class GameScreen extends ConsumerWidget {
                           : state.currentRoundPlayersMeta,
                       currentTurnIndex: state.currentTurnIndex,
                     ),
-                    // const SizedBox(height: 8),
-                    // Text(
-                    //   'Deck has ${deck.length} cards remaining',
-                    //   style: Theme.of(context).textTheme.titleMedium,
-                    // ),
-                    // const SizedBox(height: 8),
-                    // Text(
-                    //   'Current stage: $stageDisplay',
-                    //   style: Theme.of(context).textTheme.bodyMedium,
-                    // ),
-                    // if (state.activeGameId != null) ...[
-                    //   const SizedBox(height: 6),
-                    //   _KeyValueText(label: 'Active game', value: state.activeGameId!),
-                    //   _KeyValueText(
-                    //     label: 'Next round #',
-                    //     value: '${state.nextRoundNumber}',
-                    //   ),
-                    // ],
-                    // if (state.lastSavedRoundId != null) ...[
-                    //   const SizedBox(height: 6),
-                    //   _KeyValueText(
-                    //     label: 'Last saved round id',
-                    //     value: state.lastSavedRoundId!,
-                    //   ),
-                    // ],
-                    Text('Pot amount: ${controller.viewState.potAmount}'),
+                    Text('Pot amount: ${state.potAmount}'),
                     CardsSection(
                       title: 'Table cards (${table.length}):',
                       cards: table,
@@ -165,23 +151,6 @@ class GameScreen extends ConsumerWidget {
                         playerHand: true,
                       ),
                     ),
-
-                    // if its my turn, show a button to advance the turn
-                    // if (isMyTurn)
-                    //   TextButton(
-                    //     onPressed: () {
-                    //       controller.nextTurn();
-                    //     },
-                    //     child: Text(
-                    //       'Next persons turn',
-                    //       textAlign: TextAlign.center,
-                    //       style: TextStyle(
-                    //         fontSize: 18,
-                    //         fontWeight: FontWeight.bold,
-                    //         color: Colors.green,
-                    //       ),
-                    //     ),
-                    //   ),
                     if (isMyTurn) ...[
                       const SizedBox(height: 12),
                       Row(
@@ -190,31 +159,56 @@ class GameScreen extends ConsumerWidget {
                           if (canCheck)
                             TextButton(
                               onPressed: () async {
-                                await controller.check(
-                                  context,
-                                  state.currentTurnIndex,
+                                final notifier = ref.read(
+                                  actionInProgressProvider.notifier,
                                 );
+                                if (notifier.state) return;
+                                notifier.state = true;
+                                try {
+                                  await controller.check(
+                                    context,
+                                    state.currentTurnIndex,
+                                  );
+                                } finally {
+                                  notifier.state = false;
+                                }
+                                ;
                               },
                               child: Text('Check'),
                             )
                           else
                             TextButton(
                               onPressed: () async {
-                                await controller.placeBet(
-                                  context,
-                                  profile.uid,
-                                  0,
-                                  call: true,
+                                final notifier = ref.read(
+                                  actionInProgressProvider.notifier,
                                 );
+                                if (notifier.state) return;
+                                notifier.state = true;
+                                try {
+                                  await controller.call(context, profile.uid);
+                                } finally {
+                                  notifier.state = false;
+                                }
+                                ;
                               },
                               child: Text('Call'),
                             ),
                           TextButton(
                             onPressed: () async {
-                              await controller.fold(
-                                context,
-                                state.currentTurnIndex,
+                              final notifier = ref.read(
+                                actionInProgressProvider.notifier,
                               );
+                              if (notifier.state) return;
+                              notifier.state = true;
+                              try {
+                                await controller.fold(
+                                  context,
+                                  state.currentTurnIndex,
+                                );
+                              } finally {
+                                notifier.state = false;
+                              }
+                              ;
                             },
                             child: Text('Fold'),
                           ),
@@ -236,12 +230,22 @@ class GameScreen extends ConsumerWidget {
                               final amount =
                                   int.tryParse(betController.text) ?? 0;
                               if (amount > 0) {
-                                await controller.placeBet(
-                                  context,
-                                  profile.uid,
-                                  amount,
+                                final notifier = ref.read(
+                                  actionInProgressProvider.notifier,
                                 );
-                                betController.clear();
+                                if (notifier.state) return;
+                                notifier.state = true;
+                                try {
+                                  await controller.placeBet(
+                                    context,
+                                    profile.uid,
+                                    amount,
+                                  );
+                                  betController.clear();
+                                } finally {
+                                  notifier.state = false;
+                                }
+                                ;
                               }
                             },
                             child: const Text('Raise'),

@@ -68,14 +68,35 @@ class _PlayerBadge extends StatelessWidget {
     final name = ((data[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '').trim();
     final uid = (data[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
     final role = (data[FS_KEY_ROLE] as String?) ?? '';
-    final chips = (data[FS_KEY_CHIPS] as num?)?.toInt();
+    String roleInitials = role;
+    switch (role) {
+      case 'Dealer / Small Blind':
+        roleInitials = 'D/SB';
+      case 'Dealer':
+        roleInitials = 'D';
+      case 'Small Blind':
+        roleInitials = 'SB';
+      case 'Big Blind':
+        roleInitials = 'BB';
+      default:
+        break;
+    }
+    final dynamic value = data[FS_KEY_BET_AMOUNT] ?? data[FS_KEY_CHIPS];
+    int? chips;
+    if (value is num) {
+      chips = value.toInt();
+    } else if (value is String) {
+      chips = int.tryParse(value);
+    } else {
+      chips = null;
+    }
 
     final displayName = name.isEmpty ? 'Player' : name;
     final color = _roleColor(role, scheme);
     final initials = _initials(displayName, uid);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
@@ -120,40 +141,49 @@ class _PlayerBadge extends StatelessWidget {
                       color: Colors.black.withOpacity(0.7),
                       shape: BoxShape.circle,
                     ),
-                    child: FaIcon(
-                      _roleIcon(role),
-                      size: 11,
-                      color: color,
-                    ),
+                    child: FaIcon(_roleIcon(role), size: 11, color: color),
                   ),
                 ),
             ],
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 2),
           Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Text(
+              //   displayName,
+              //   style: textTheme.bodyMedium?.copyWith(
+              //     fontWeight: FontWeight.w600,
+              //   ),
+              // ),
               Text(
-                displayName,
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                role.isEmpty ? 'Active' : roleInitials,
+                style: textTheme.bodySmall,
               ),
-              Text(role.isEmpty ? 'Active' : role, style: textTheme.bodySmall),
-              Text(
-                '${chips ?? 0} chips',
-                style: textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
-                ),
+              Row(
+                children: [
+                  Text(
+                    '${chips ?? 0}',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    FontAwesomeIcons.coins,
+                    size: 10,
+                    color: Colors.white,
+                  ),
+                ],
               ),
             ],
           ),
         ],
       ),
     );
-
   }
 
   Color _roleColor(String role, ColorScheme scheme) {
