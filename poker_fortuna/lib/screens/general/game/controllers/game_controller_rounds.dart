@@ -255,6 +255,15 @@ Future<void> persistRound({
       }
       // handleBet(controller, playerId, amount)
     }
+
+    final playersMeta = controller.viewState.currentRoundPlayersMeta;
+    final currentIndex = controller.viewState.currentTurnIndex;
+    final shouldAdvance = currentIndex >= 0 &&
+        currentIndex < playersMeta.length &&
+        _playerHasFolded(playersMeta[currentIndex]);
+    if (shouldAdvance) {
+      unawaited(advanceTurn(controller, context));
+    }
   } catch (e) {
     Snackbar.show(
       SnackbarDisplayType.SB_ERROR,
@@ -450,6 +459,7 @@ _PlayersPayload _buildPlayersPayload({
           },
         ];
 
+  // Current chip counts.
   final chipsLookup = <String, int>{};
   for (final entry in meta) {
     final uid = (entry[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
@@ -457,8 +467,22 @@ _PlayersPayload _buildPlayersPayload({
     chipsLookup[uid] = parseToInt(entry[FS_KEY_CHIPS], fallback: 0);
   }
 
+  // 🔹 Build a bet lookup that preserves the running total:
+  //    - start with what's in state.playerBets (running totals)
+  //    - fall back to any existing FS_KEY_BET_AMOUNT on meta if needed
+  final betLookup = <String, int>{};
+  betLookup.addAll(controller.viewState.playerBets);
+  for (final entry in meta) {
+    final uid = (entry[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
+    if (uid.isEmpty) continue;
+    if (!betLookup.containsKey(uid)) {
+      betLookup[uid] = parseToInt(entry[FS_KEY_BET_AMOUNT], fallback: 0);
+    }
+  }
+
   final seen = <String>{};
   final playersPayload = <Map<String, dynamic>>[];
+
   for (final entry in meta) {
     final uid = (entry[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
     if (uid.isEmpty || !seen.add(uid)) continue;
@@ -466,10 +490,11 @@ _PlayersPayload _buildPlayersPayload({
     final cards = roundHands[uid] ?? <PokerCard>[];
     final foldedRaw = entry[FS_KEY_HAS_FOLDED];
     final hasFolded = foldedRaw == true || foldedRaw == 'true';
+
     playersPayload.add({
       FS_KEY_PLAYER_USER_ID: uid,
       FS_KEY_PLAYER_DISPLAY_NAME: entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
-      FS_KEY_BET_AMOUNT: 0,
+      FS_KEY_BET_AMOUNT: betLookup[uid] ?? 0,
       FS_KEY_CHIPS: chipsLookup[uid] ?? 0,
       FS_KEY_PLAYER_CARDS: cards.map((c) => c.toJson()).toList(),
       FS_KEY_HAS_FOLDED: hasFolded,
@@ -483,6 +508,7 @@ _PlayersPayload _buildPlayersPayload({
       FS_KEY_PLAYER_DISPLAY_NAME: entry.key == profile.uid
           ? profile.wholeName
           : '',
+      FS_KEY_BET_AMOUNT: betLookup[entry.key] ?? 0,
       FS_KEY_CHIPS: chipsLookup[entry.key] ?? 0,
       FS_KEY_PLAYER_CARDS: entry.value.map((c) => c.toJson()).toList(),
       FS_KEY_HAS_FOLDED: false,
@@ -495,6 +521,7 @@ _PlayersPayload _buildPlayersPayload({
     roundHands: roundHands,
   );
 }
+
 
 /// Serializes table cards and flags which ones are revealed.
 List<Map<String, dynamic>> _tablePayload(

@@ -2,13 +2,15 @@ part of 'game_controller.dart';
 
 Future<void> handleCall(GameController controller, String playerId) async {
   final state = controller.viewState;
-  final int currentHighBet = state.currentBetAmount;
 
   final currentBets = {...state.playerBets};
   final previousBet = currentBets[playerId] ?? 0;
+  final int currentHighBet = currentBets.values.fold<int>(
+    0,
+    (a, b) => a > b ? a : b,
+  );
 
   final int callAmount = max(0, currentHighBet - previousBet);
-
   if (callAmount <= 0) return;
 
   final betUpdate = _prepareBetUpdate(controller, playerId, callAmount);
@@ -19,8 +21,10 @@ Future<void> handleCall(GameController controller, String playerId) async {
   currentBets[playerId] = previousBet + betAmount;
 
   final int newPot = state.potAmount + betAmount;
-  final int newCurrentBet =
-      currentBets.values.fold<int>(0, (a, b) => a > b ? a : b);
+  final int newCurrentBet = currentBets.values.fold<int>(
+    0,
+    (a, b) => a > b ? a : b,
+  );
 
   final playersWithBetAmounts = betUpdate.playersWithRoles.map((player) {
     final updated = Map<String, dynamic>.from(player);
@@ -34,17 +38,8 @@ Future<void> handleCall(GameController controller, String playerId) async {
   final gameId = state.activeGameId;
   final roundId = state.currentRoundId;
 
-  var highestBetToStore = currentHighBet;
-  if (highestBetToStore < newCurrentBet) {
-    highestBetToStore = newCurrentBet;
-  }
-
   if (gameId != null && roundId != null) {
-    await DbGames.addToPot(
-      gameId: gameId,
-      roundId: roundId,
-      amount: betAmount,
-    );
+    await DbGames.addToPot(gameId: gameId, roundId: roundId, amount: betAmount);
 
     await DbGames.updateRound(
       gameId: gameId,
@@ -56,7 +51,7 @@ Future<void> handleCall(GameController controller, String playerId) async {
         state.revealedTableCards,
       ),
       turnIndex: state.currentTurnIndex,
-      highestBet: highestBetToStore,
+      highestBet: newCurrentBet,
     );
   }
 
@@ -75,35 +70,31 @@ Future<void> handleCall(GameController controller, String playerId) async {
   );
 }
 
-
-/// Top-level bet handler used by the UI.
 Future<void> handleBet(
   GameController controller,
   String playerId,
   int amount, {
   bool? init,
 }) async {
-    if (amount <= 0) return;
+  if (amount <= 0) return;
 
-  var turnsLeft =  controller.viewState.turnsRemaining;
+  final state = controller.viewState;
+  var turnsLeft = state.turnsRemaining;
 
-  int currentHighBet =
-      await DbGames.getHighestBet(
-        controller.viewState.activeGameId!,
-        controller.viewState.currentRoundId!,
-      ) ??
-      0;
-
-  final currentBets = {...controller.viewState.playerBets};
+  final currentBets = {...state.playerBets};
   final previousBet = currentBets[playerId] ?? 0;
+  final int currentHighBet = currentBets.values.fold<int>(
+    0,
+    (a, b) => a > b ? a : b,
+  );
 
   int chipsThisAction;
 
   if (init == true) {
-    final targetTotalBet = amount;
+    final int targetTotalBet = amount;
     chipsThisAction = max(0, targetTotalBet - previousBet);
   } else {
-    final targetTotalBet = currentHighBet + amount;
+    final int targetTotalBet = currentHighBet + amount;
     chipsThisAction = max(0, targetTotalBet - previousBet);
   }
 
@@ -112,12 +103,25 @@ Future<void> handleBet(
   final betUpdate = _prepareBetUpdate(controller, playerId, chipsThisAction);
   if (betUpdate == null) return;
 
-  final betAmount = betUpdate.betAmount;
+  final int betAmount = betUpdate.betAmount;
 
   currentBets[playerId] = previousBet + betAmount;
 
-  final newPot = controller.viewState.potAmount + betAmount;
-  final newCurrentBet = currentBets.values.fold(0, (a, b) => a > b ? a : b);
+  final int newPot = state.potAmount + betAmount;
+  final int newCurrentBet = currentBets.values.fold<int>(
+    0,
+    (a, b) => a > b ? a : b,
+  );
+
+  final bool didRaise = newCurrentBet > currentHighBet;
+  if (didRaise) {
+    final players = state.currentRoundPlayersMeta;
+    final int activePlayers = players.where((player) {
+      final hasFolded = player[FS_KEY_HAS_FOLDED];
+      return !(hasFolded == true || hasFolded == 'true');
+    }).length;
+    turnsLeft = activePlayers;
+  }
 
   final playersWithBetAmounts = betUpdate.playersWithRoles.map((player) {
     final updated = Map<String, dynamic>.from(player);
@@ -128,39 +132,36 @@ Future<void> handleBet(
     return updated;
   }).toList();
 
-  final gameId = controller.viewState.activeGameId;
-  final roundId = controller.viewState.currentRoundId;
+  final gameId = state.activeGameId;
+  final roundId = state.currentRoundId;
 
-  var highestBetToStore = currentHighBet;
-  if (highestBetToStore < newCurrentBet) {
-    highestBetToStore = newCurrentBet;
-  }
-    turnsLeft = controller.viewState.playersWithRoles.length;
+  final int highestBetToStore = newCurrentBet;
 
   if (gameId != null && roundId != null) {
     await DbGames.addToPot(gameId: gameId, roundId: roundId, amount: betAmount);
     await DbGames.updateRound(
       gameId: gameId,
       roundId: roundId,
-      stage: gameStageToKey(controller.viewState.stage),
+      stage: gameStageToKey(state.stage),
       players: playersWithBetAmounts,
       tableCards: _tablePayload(
         controller._ref.read(tableCardProvider),
-        controller.viewState.revealedTableCards,
+        state.revealedTableCards,
       ),
-      turnIndex: controller.viewState.currentTurnIndex,
+      turnIndex: state.currentTurnIndex,
       turnsLeft: turnsLeft,
       highestBet: highestBetToStore,
     );
   }
 
   controller.setViewState(
-    controller.viewState.copyWith(
+    state.copyWith(
       playersWithRoles: playersWithBetAmounts,
       currentRoundPlayersMeta: betUpdate.roundMeta,
       playerBets: currentBets,
       potAmount: newPot,
       currentBetAmount: newCurrentBet,
+      turnsRemaining: turnsLeft,
     ),
   );
 
@@ -288,7 +289,11 @@ Future<void> _syncGamePlayerChips(
   }
 }
 
-Future<void> handleFold(GameController controller, int turnIndex, context) async{
+Future<void> handleFold(
+  GameController controller,
+  int turnIndex,
+  context,
+) async {
   await DbGames.foldPlayer(
     gameId: controller.viewState.activeGameId!,
     roundId: controller.viewState.currentRoundId!,
