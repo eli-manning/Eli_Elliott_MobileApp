@@ -216,12 +216,26 @@ Future<void> _syncGamePlayerChips(
   }
 }
 
-void handleFold(GameController controller, int turnIndex) {
-  DbGames.foldPlayer(
+Future<void> handleFold(GameController controller, int turnIndex, context) async{
+  await DbGames.foldPlayer(
     gameId: controller.viewState.activeGameId!,
     roundId: controller.viewState.currentRoundId!,
     turnIndex: turnIndex,
   );
+  final players = controller.viewState.currentRoundPlayersMeta;
+  if (players.isEmpty) return;
+
+  final activePlayers = players.where((player) {
+    final hasFolded = player[FS_KEY_HAS_FOLDED];
+    return !(hasFolded == true || hasFolded == 'true');
+  }).length;
+  if (activePlayers <= 1) {
+    controller.setViewState(
+      controller.viewState.copyWith(stage: GameStage.river, turnsRemaining: 0),
+    );
+    await controller.handlePlayPressed(context);
+    return;
+  }
 }
 
 /// Immutable summary of a bet mutation.

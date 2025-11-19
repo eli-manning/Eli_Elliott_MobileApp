@@ -271,6 +271,21 @@ Future<void> advanceTurn(
   final players = controller.viewState.currentRoundPlayersMeta;
   if (players.isEmpty) return;
 
+  final activePlayers = players.where((player) {
+    final hasFolded = player[FS_KEY_HAS_FOLDED];
+    return !(hasFolded == true || hasFolded == 'true');
+  }).length;
+  if (activePlayers <= 1) {
+    controller.setViewState(
+      controller.viewState.copyWith(
+        stage: GameStage.river,
+        turnsRemaining: 0,
+      ),
+    );
+    await controller.handlePlayPressed(context);
+    return;
+  }
+
   final gameId = controller.viewState.activeGameId;
   final roundId = controller.viewState.currentRoundId;
   if (gameId == null || roundId == null) return;
@@ -294,19 +309,19 @@ Future<void> advanceTurn(
     // will open a NEW empty pregame round (leaving finished round intact).
     await controller.handlePlayPressed(context);
   }
+  final updatedPlayers = controller.viewState.currentRoundPlayersMeta;
+
+  final hasFolded = updatedPlayers[nextIndex][FS_KEY_HAS_FOLDED];
+  if (hasFolded == true || hasFolded == 'true') {
+    await advanceTurn(controller, context);
+    return;
+  }
   await DbGames.nextPlayerTurn(
     gameId: gameId,
     roundId: roundId,
     nextTurnIndex: nextIndex,
     turnsLeft: controller.viewState.turnsRemaining,
   );
-
-  final updatedPlayers = controller.viewState.currentRoundPlayersMeta;
-
-  final hasFolded = updatedPlayers[nextIndex][FS_KEY_HAS_FOLDED];
-  if (hasFolded == true || hasFolded == 'true') {
-    await advanceTurn(controller, context);
-  }
 }
 
 int _calculateTurnsRemaining(int playerCount, int currentRemaining) {
