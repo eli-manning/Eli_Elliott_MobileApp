@@ -40,7 +40,7 @@ Future<bool> startNewRound({
       turnsRemaining: orderedPlayers.length,
       bigBlindAmount: bigBlind,
       smallBlindAmount: smallBlind,
-      showdownResults: const [],      
+      showdownResults: const [],
     ),
   );
 
@@ -113,6 +113,9 @@ Future<void> persistRound({
           nextRoundNumber: controller.viewState.nextRoundNumber + 1,
           currentTurnIndex: -1,
           turnsRemaining: 0,
+          currentRoundPlayersMeta: const [],
+          currentRoundHands: const {},
+          showdownResults: const [],
         ),
       );
 
@@ -239,15 +242,16 @@ Future<void> persistRound({
           controller,
           smallBlindId,
           controller.viewState.smallBlindAmount,
-          init: true
+          init: true,
         );
       }
       if (bigBlindId != null) {
         await handleBet(
-          controller, 
-          bigBlindId, 
+          controller,
+          bigBlindId,
           controller.viewState.bigBlindAmount,
-          init: true);
+          init: true,
+        );
       }
       // handleBet(controller, playerId, amount)
     }
@@ -268,6 +272,10 @@ Future<void> advanceTurn(
   GameController controller,
   BuildContext context,
 ) async {
+  if (controller.viewState.stage == GameStage.pregame &&
+      !controller.viewState.hasDealt) {
+    return;
+  }
   final players = controller.viewState.currentRoundPlayersMeta;
   if (players.isEmpty) return;
 
@@ -277,10 +285,7 @@ Future<void> advanceTurn(
   }).length;
   if (activePlayers <= 1) {
     controller.setViewState(
-      controller.viewState.copyWith(
-        stage: GameStage.river,
-        turnsRemaining: 0,
-      ),
+      controller.viewState.copyWith(stage: GameStage.river, turnsRemaining: 0),
     );
     await controller.handlePlayPressed(context);
     return;
@@ -308,6 +313,7 @@ Future<void> advanceTurn(
     // Round is complete. If we were on the river, handlePlayPressed()
     // will open a NEW empty pregame round (leaving finished round intact).
     await controller.handlePlayPressed(context);
+    return;
   }
   final updatedPlayers = controller.viewState.currentRoundPlayersMeta;
 

@@ -1,16 +1,90 @@
 part of 'game_controller.dart';
 
+Future<void> handleCall(GameController controller, String playerId) async {
+  final state = controller.viewState;
+  final int currentHighBet = state.currentBetAmount;
+
+  final currentBets = {...state.playerBets};
+  final previousBet = currentBets[playerId] ?? 0;
+
+  final int callAmount = max(0, currentHighBet - previousBet);
+
+  if (callAmount <= 0) return;
+
+  final betUpdate = _prepareBetUpdate(controller, playerId, callAmount);
+  if (betUpdate == null) return;
+
+  final int betAmount = betUpdate.betAmount;
+
+  currentBets[playerId] = previousBet + betAmount;
+
+  final int newPot = state.potAmount + betAmount;
+  final int newCurrentBet =
+      currentBets.values.fold<int>(0, (a, b) => a > b ? a : b);
+
+  final playersWithBetAmounts = betUpdate.playersWithRoles.map((player) {
+    final updated = Map<String, dynamic>.from(player);
+    final uid = updated[FS_KEY_PLAYER_USER_ID] as String?;
+    if (uid != null) {
+      updated[FS_KEY_BET_AMOUNT] = currentBets[uid] ?? 0;
+    }
+    return updated;
+  }).toList();
+
+  final gameId = state.activeGameId;
+  final roundId = state.currentRoundId;
+
+  var highestBetToStore = currentHighBet;
+  if (highestBetToStore < newCurrentBet) {
+    highestBetToStore = newCurrentBet;
+  }
+
+  if (gameId != null && roundId != null) {
+    await DbGames.addToPot(
+      gameId: gameId,
+      roundId: roundId,
+      amount: betAmount,
+    );
+
+    await DbGames.updateRound(
+      gameId: gameId,
+      roundId: roundId,
+      stage: gameStageToKey(state.stage),
+      players: playersWithBetAmounts,
+      tableCards: _tablePayload(
+        controller._ref.read(tableCardProvider),
+        state.revealedTableCards,
+      ),
+      turnIndex: state.currentTurnIndex,
+      highestBet: highestBetToStore,
+    );
+  }
+
+  controller.setViewState(
+    state.copyWith(
+      playersWithRoles: playersWithBetAmounts,
+      currentRoundPlayersMeta: betUpdate.roundMeta,
+      playerBets: currentBets,
+      potAmount: newPot,
+      currentBetAmount: newCurrentBet,
+    ),
+  );
+
+  unawaited(
+    _syncGamePlayerChips(controller, playerId, betUpdate.remainingChips),
+  );
+}
+
+
 /// Top-level bet handler used by the UI.
 Future<void> handleBet(
   GameController controller,
   String playerId,
   int amount, {
   bool? init,
-  bool? call,
 }) async {
-  if (call == null) {
     if (amount <= 0) return;
-  }
+
   var turnsLeft =  controller.viewState.turnsRemaining;
 
   int currentHighBet =
@@ -33,7 +107,7 @@ Future<void> handleBet(
     chipsThisAction = max(0, targetTotalBet - previousBet);
   }
 
-  if (chipsThisAction <= 0 && call != true) return;
+  if (chipsThisAction <= 0) return;
 
   final betUpdate = _prepareBetUpdate(controller, playerId, chipsThisAction);
   if (betUpdate == null) return;
@@ -61,9 +135,7 @@ Future<void> handleBet(
   if (highestBetToStore < newCurrentBet) {
     highestBetToStore = newCurrentBet;
   }
-  if(call == null){
     turnsLeft = controller.viewState.playersWithRoles.length;
-  }
 
   if (gameId != null && roundId != null) {
     await DbGames.addToPot(gameId: gameId, roundId: roundId, amount: betAmount);
