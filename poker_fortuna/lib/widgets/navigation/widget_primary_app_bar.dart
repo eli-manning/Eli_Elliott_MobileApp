@@ -17,7 +17,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 // App relative file imports
-import '../../util/message_display/snackbar.dart';
 import '../../theme/colors.dart';
 
 class WidgetPrimaryAppBar extends ConsumerStatefulWidget implements PreferredSizeWidget {
@@ -80,12 +79,12 @@ class _PrimaryAppBar extends ConsumerState<WidgetPrimaryAppBar> {
       title: widget.title,
       elevation: 0,
       actions: [
-        IconButton(
-          icon: Icon(Icons.settings, color: Theme.of(context).colorScheme.secondary,),
-          onPressed: () {
-            context.push(ScreenSettings.routeName, extra: false);
-          },
-        ),
+        // IconButton(
+        //   icon: Icon(Icons.settings, color: Theme.of(context).colorScheme.secondary,),
+        //   onPressed: () {
+        //     context.push(ScreenSettings.routeName, extra: false);
+        //   },
+        // ),
         if (widget.actionButtons != null)
           ...widget.actionButtons!.map((e) {
             return e;
