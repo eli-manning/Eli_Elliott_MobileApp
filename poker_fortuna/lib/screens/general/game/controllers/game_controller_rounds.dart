@@ -156,6 +156,11 @@ Future<void> persistRound({
       controller: controller,
       profile: profile,
     );
+    final startIndex = _nextActiveIndex(payload.meta, roleInfo.smallBlindIndex);
+    final activeTurnCount = payload.players.where((p) {
+      final f = p[FS_KEY_HAS_FOLDED];
+      return !(f == true || f == 'true');
+    }).length;
 
     final stageString = gameStageToKey(controller.viewState.stage);
     final int highestBetForDoc = payload.players
@@ -179,7 +184,7 @@ Future<void> persistRound({
           currentRoundId: () => roundId,
           lastSavedRoundId: () => roundId,
           nextRoundNumber: controller.viewState.nextRoundNumber + 1,
-          turnsRemaining: players.length,
+          turnsRemaining: activeTurnCount,
         ),
       );
       // Snackbar.show(
@@ -197,15 +202,15 @@ Future<void> persistRound({
         dealerIndex: roleInfo.dealerIndex,
         smallBlindIndex: roleInfo.smallBlindIndex,
         bigBlindIndex: roleInfo.bigBlindIndex,
-        turnIndex: roleInfo.smallBlindIndex,
-        turnsLeft: payload.players.length,
+        turnIndex: startIndex,
+        turnsLeft: activeTurnCount,
         highestBet: highestBetForDoc,
       );
       await DbGames.nextPlayerTurn(
         gameId: gameId,
         roundId: controller.viewState.currentRoundId!,
-        nextTurnIndex: roleInfo.smallBlindIndex,
-        turnsLeft: payload.players.length,
+        nextTurnIndex: startIndex,
+        turnsLeft: activeTurnCount,
       );
       controller.setViewState(
         controller.viewState.copyWith(
@@ -223,8 +228,8 @@ Future<void> persistRound({
       controller.viewState.copyWith(
         currentRoundPlayersMeta: payload.meta,
         currentRoundHands: payload.roundHands,
-        currentTurnIndex: roleInfo.smallBlindIndex,
-        turnsRemaining: payload.players.length,
+        currentTurnIndex: startIndex,
+        turnsRemaining: activeTurnCount,
         showdownResults: const [],
         currentBetAmount: highestBetForDoc,
       ),
@@ -258,18 +263,17 @@ Future<void> persistRound({
           init: true,
         );
       }
-      // handleBet(controller, playerId, amount)
     }
 
-    final playersMeta = controller.viewState.currentRoundPlayersMeta;
-    final currentIndex = controller.viewState.currentTurnIndex;
-    final shouldAdvance =
-        currentIndex >= 0 &&
-        currentIndex < playersMeta.length &&
-        _playerHasFolded(playersMeta[currentIndex]);
-    if (shouldAdvance) {
-      unawaited(advanceTurn(controller, context));
-    }
+    // final playersMeta = controller.viewState.currentRoundPlayersMeta;
+    // final currentIndex = controller.viewState.currentTurnIndex;
+    // final shouldAdvance =
+    //     currentIndex >= 0 &&
+    //     currentIndex < playersMeta.length &&
+    //     _playerHasFolded(playersMeta[currentIndex]);
+    // if (shouldAdvance) {
+    //   unawaited(advanceTurn(controller, context));
+    // }
   } catch (e) {
     Snackbar.show(
       SnackbarDisplayType.SB_ERROR,
@@ -312,37 +316,53 @@ Future<void> advanceTurn(
 
   final currentIndex = controller.viewState.currentTurnIndex;
   final base = currentIndex >= 0 ? currentIndex : -1;
-  final nextIndex = (base + 1) % players.length;
+  int candidate = base;
+  int steps = 0;
+  while (steps < players.length) {
+    candidate = (candidate + 1) % players.length;
+    final f = players[candidate][FS_KEY_HAS_FOLDED];
+    if (!(f == true || f == 'true')) break;
+    steps++;
+  }
+
+  final nextIndex = candidate;
 
   final remainingTurns = _calculateTurnsRemaining(
     players.length,
     controller.viewState.turnsRemaining,
   );
+
   controller.setViewState(
     controller.viewState.copyWith(
       currentTurnIndex: nextIndex,
       turnsRemaining: remainingTurns,
     ),
   );
+
   if (remainingTurns <= 0) {
-    // Round is complete. If we were on the river, handlePlayPressed()
-    // will open a NEW empty pregame round (leaving finished round intact).
     await controller.handlePlayPressed(context);
     return;
   }
-  final updatedPlayers = controller.viewState.currentRoundPlayersMeta;
 
-  final hasFolded = updatedPlayers[nextIndex][FS_KEY_HAS_FOLDED];
-  if (hasFolded == true || hasFolded == 'true') {
-    await advanceTurn(controller, context);
-    return;
-  }
   await DbGames.nextPlayerTurn(
     gameId: gameId,
     roundId: roundId,
     nextTurnIndex: nextIndex,
     turnsLeft: controller.viewState.turnsRemaining,
   );
+}
+
+int _nextActiveIndex(List<Map<String, dynamic>> players, int startIndex) {
+  if (players.isEmpty || startIndex < 0) return -1;
+
+  var idx = startIndex;
+  for (var i = 0; i < players.length; i++) {
+    final f = players[idx][FS_KEY_HAS_FOLDED];
+    final isFolded = f == true || f == 'true';
+    if (!isFolded) return idx;
+    idx = (idx + 1) % players.length;
+  }
+  return -1;
 }
 
 int _calculateTurnsRemaining(int playerCount, int currentRemaining) {

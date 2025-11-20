@@ -90,9 +90,15 @@ class _PlayerBadge extends StatelessWidget {
     } else {
       chips = null;
     }
-
+    //if player has folded, grey them out
+    final folded = data[FS_KEY_HAS_FOLDED] == true;
     final displayName = name.isEmpty ? 'Player' : name;
-    final color = _roleColor(role, scheme);
+    Color color;
+    if (!folded) {
+      color = _roleColor(role, scheme);
+    } else {
+      color = Colors.grey;
+    }
     final initials = _initials(displayName, uid);
 
     return Container(

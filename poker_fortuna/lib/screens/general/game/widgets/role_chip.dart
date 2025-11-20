@@ -1,5 +1,6 @@
 import 'package:csc322_starter_app/db_helpers/firestore_keys.dart';
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class RoleChip extends StatelessWidget {
   const RoleChip({required this.playerData, super.key, required this.isMyTurn});
@@ -18,12 +19,31 @@ class RoleChip extends StatelessWidget {
 
     final color = _roleColor(role);
 
+    final iconColor = IconTheme.of(context).color;
+
     return Chip(
-      label: Text('$name ($role)'),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$name ($role)',
+            style: TextStyle(
+              color: isMyTurn ? Colors.green : null,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '${playerData![FS_KEY_CHIPS] ?? 0}',
+            style: TextStyle(color: iconColor, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(width: 2),
+          const Icon(FontAwesomeIcons.coins, size: 18),
+        ],
+      ),
       backgroundColor: color.withValues(alpha: 0.15),
       side: BorderSide(color: isMyTurn ? Colors.green : color),
-      labelStyle: TextStyle(fontWeight: FontWeight.bold, color: isMyTurn ? Colors.green : null,
-      ),
+      labelStyle: const TextStyle(fontWeight: FontWeight.bold),
     );
   }
 
@@ -40,5 +60,4 @@ class RoleChip extends StatelessWidget {
         return Colors.grey;
     }
   }
-
 }

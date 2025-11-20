@@ -107,7 +107,7 @@ class GameController extends StateNotifier<GameViewState> {
       // mark pregame in local state so _persistRound creates a new empty round
       if (state.stage == GameStage.river) {
         await showdown(controller: this);
-        await Future.delayed(const Duration(seconds: 10));
+        await Future.delayed(const Duration(seconds: 7));
       }
       state = state.copyWith(
         stage: GameStage.pregame,
