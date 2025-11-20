@@ -17,10 +17,10 @@ class WidgetPokerCard extends StatelessWidget {
   final double? height;
   final bool faceDown;
 
-  static const double regularWidth = 80.0;
-  static const double regularHeight = 114.0;
+  static const double regularWidth = 100.0;
+  static const double regularHeight = 128.0;
   static const double emphasizedWidth = 110.0;
-  static const double emphasizedHeight = 154.0;
+  static const double emphasizedHeight = 142.0;
 
   static const Map<String, String> _suitSymbols = {
     'hearts': '♥',
@@ -89,8 +89,8 @@ class WidgetPokerCard extends StatelessWidget {
 
     final rankStyle =
         (emphasize
-                ? Theme.of(context).textTheme.displaySmall
-                : Theme.of(context).textTheme.headlineSmall)
+                ? Theme.of(context).textTheme.headlineLarge
+                : Theme.of(context).textTheme.headlineLarge)
             ?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,
@@ -99,8 +99,8 @@ class WidgetPokerCard extends StatelessWidget {
 
     final suitStyle =
         (emphasize
-                ? Theme.of(context).textTheme.headlineMedium
-                : Theme.of(context).textTheme.titleLarge)
+                ? Theme.of(context).textTheme.headlineLarge
+                : Theme.of(context).textTheme.headlineLarge)
             ?.copyWith(color: color);
 
     return SizedBox(
