@@ -20,16 +20,19 @@ class CardsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     // layout constants
     const rowGap = 8.0;
-    const itemSpacing = 4.0; // Padding around each card (top/bottom/left/right)
+
+    var itemSpacing = 4.0;
+    if(!playerHand){
+      itemSpacing = 16.0;
+    }
     final titleStyle = Theme.of(context).textTheme.titleMedium;
     final titleFontSize = (titleStyle?.fontSize ?? 16.0);
-    final titleHeight = titleFontSize * 1.6; // ~1 line
+    final titleHeight = titleFontSize * 1.6;
     const titleGap = 8.0;
 
-    // Use your widget's canonical sizes; table a bit smaller
     final targetCardHeight = playerHand
         ? WidgetPokerCard.emphasizedHeight
-        : WidgetPokerCard.regularHeight * 0.90; // tweak if you want
+        : WidgetPokerCard.regularHeight;
     final cardAspect =
         WidgetPokerCard.regularWidth / WidgetPokerCard.regularHeight;
 
@@ -68,7 +71,7 @@ class CardsSection extends StatelessWidget {
         Widget buildCard(int index) {
           final faceDown = faceDownLimit != null && index >= faceDownLimit!;
           return Padding(
-            padding: const EdgeInsets.all(itemSpacing / 2),
+            padding: EdgeInsets.all(itemSpacing / 2),
             child: SizedBox(
               height: cardH,
               width: cardH * cardAspect,
