@@ -9,6 +9,7 @@ class WidgetPokerCard extends StatelessWidget {
     this.width,
     this.height,
     this.faceDown = false,
+    this.showdown = false,
   });
 
   final PokerCard card;
@@ -16,6 +17,7 @@ class WidgetPokerCard extends StatelessWidget {
   final double? width;
   final double? height;
   final bool faceDown;
+  final bool showdown;
 
   static const double regularWidth = 100.0;
   static const double regularHeight = 128.0;
@@ -64,7 +66,7 @@ class WidgetPokerCard extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-              color: Colors.black.withValues(alpha: 0.2),
+                color: Colors.black.withValues(alpha: 0.2),
                 blurRadius: 10,
                 offset: const Offset(0, 6),
               ),
@@ -87,21 +89,27 @@ class WidgetPokerCard extends StatelessWidget {
     final color =
         _suitColors[suitKey] ?? Theme.of(context).colorScheme.onSurface;
 
-    final rankStyle =
-        (emphasize
-                ? Theme.of(context).textTheme.headlineLarge
-                : Theme.of(context).textTheme.headlineLarge)
-            ?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            );
+    // Scale typography based on the actual card width so small cards
+    // (like in showdown) don't overflow.
+    final double scale = cardWidth / regularWidth;
 
-    final suitStyle =
-        (emphasize
-                ? Theme.of(context).textTheme.headlineLarge
-                : Theme.of(context).textTheme.headlineLarge)
-            ?.copyWith(color: color);
+    final baseRankTextStyle = showdown
+        ? Theme.of(context).textTheme.headlineSmall
+        : Theme.of(context).textTheme.headlineLarge;
+
+    final baseSuitTextStyle = Theme.of(context).textTheme.headlineLarge;
+
+    final rankStyle = baseRankTextStyle?.copyWith(
+      color: color,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.5,
+      fontSize: (baseRankTextStyle.fontSize ?? 32) * scale,
+    );
+
+    final suitStyle = baseSuitTextStyle?.copyWith(
+      color: color,
+      fontSize: (baseSuitTextStyle.fontSize ?? 32) * scale,
+    );
 
     return SizedBox(
       width: cardWidth,

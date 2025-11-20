@@ -83,8 +83,8 @@ class ShowdownCard extends StatelessWidget {
                             for (final card in board)
                               WidgetPokerCard(
                                 card: card,
-                                width: 58,
-                                height: 82,
+                                width: WidgetPokerCard.regularWidth * 0.6,
+                                height: WidgetPokerCard.regularHeight * 0.6,
                               ),
                           ],
                         ),
@@ -183,7 +183,9 @@ class _PlayerShowdownRow extends StatelessWidget {
                 Text(
                   hasFolded
                       ? 'Folded'
-                      : showCards ? (result['handName'] as String?) ?? 'Hand unavailable' : 'Cards hidden',
+                      : showCards
+                      ? (result['handName'] as String?) ?? 'Hand unavailable'
+                      : 'Cards hidden',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(
@@ -235,7 +237,6 @@ class _PlayerShowdownRow extends StatelessWidget {
   }
 }
 
-
 class _HoleCards extends StatelessWidget {
   const _HoleCards({required this.cards, required this.revealCards});
 
@@ -255,8 +256,8 @@ class _HoleCards extends StatelessWidget {
             padding: EdgeInsets.only(right: i == 0 ? 8 : 0),
             child: WidgetPokerCard(
               card: cards.length > i ? cards[i] : cards.first,
-              width: 58,
-              height: 82,
+              width: WidgetPokerCard.regularWidth * 0.7,
+              height: WidgetPokerCard.regularHeight * 0.7,
               faceDown: !revealCards,
             ),
           ),
