@@ -63,7 +63,10 @@ class GameScreen extends ConsumerWidget {
         state.stage == GameStage.pregame;
     final stageDisplay = gameStageToDisplay(state.stage);
 
-    final myBet = (me[FS_KEY_BET_AMOUNT] as int?) ?? 0;
+    final myBet =
+        state.playerBets[uid] ??
+        (me[FS_KEY_BET_AMOUNT] as int?) ??
+        0;
     final highestBet = state.currentBetAmount;
     final canCheck = myBet == highestBet;
     final isShowdown = state.stage == GameStage.showdown;

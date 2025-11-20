@@ -158,6 +158,9 @@ Future<void> persistRound({
     );
 
     final stageString = gameStageToKey(controller.viewState.stage);
+    final int highestBetForDoc = payload.players
+        .map((p) => parseToInt(p[FS_KEY_BET_AMOUNT], fallback: 0))
+        .fold<int>(0, (a, b) => a > b ? a : b);
 
     if (createNewRound || controller.viewState.currentRoundId == null) {
       final roundId = await DbGames.addRound(
@@ -196,6 +199,7 @@ Future<void> persistRound({
         bigBlindIndex: roleInfo.bigBlindIndex,
         turnIndex: roleInfo.smallBlindIndex,
         turnsLeft: payload.players.length,
+        highestBet: highestBetForDoc,
       );
       await DbGames.nextPlayerTurn(
         gameId: gameId,
@@ -222,6 +226,7 @@ Future<void> persistRound({
         currentTurnIndex: roleInfo.smallBlindIndex,
         turnsRemaining: payload.players.length,
         showdownResults: const [],
+        currentBetAmount: highestBetForDoc,
       ),
     );
 
@@ -258,7 +263,8 @@ Future<void> persistRound({
 
     final playersMeta = controller.viewState.currentRoundPlayersMeta;
     final currentIndex = controller.viewState.currentTurnIndex;
-    final shouldAdvance = currentIndex >= 0 &&
+    final shouldAdvance =
+        currentIndex >= 0 &&
         currentIndex < playersMeta.length &&
         _playerHasFolded(playersMeta[currentIndex]);
     if (shouldAdvance) {
@@ -521,7 +527,6 @@ _PlayersPayload _buildPlayersPayload({
     roundHands: roundHands,
   );
 }
-
 
 /// Serializes table cards and flags which ones are revealed.
 List<Map<String, dynamic>> _tablePayload(
