@@ -14,7 +14,8 @@ import 'dart:typed_data';
 import 'dart:convert';
 import 'dart:io';
 
-// Flutter external package imports
+// Flutter / package imports
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 // App relative file imports
@@ -35,8 +36,12 @@ class UtilFile {
   static Future<String> init() async {
     // If it's not already set, set it
     if (_appDirPath.isEmpty) {
-      Directory _appDir = await getApplicationDocumentsDirectory();
-      _appDirPath = _appDir.path;
+      if (kIsWeb) {
+        _appDirPath = '/'; // Browser-safe placeholder path
+      } else {
+        Directory appDir = await getApplicationDocumentsDirectory();
+        _appDirPath = appDir.path;
+      }
       AppLogger.debug("App directory path: $_appDirPath");
     }
     return _appDirPath;
@@ -76,6 +81,7 @@ class UtilFile {
   // Takes a file path and returns the size in bytes of the file.
   ////////////////////////////////////////////////////////////////
   static int getFileSizeInBytes(String filePath) {
+    if (kIsWeb) return 0;
     // Init variables
     int fileSize = 0;
 
@@ -93,6 +99,7 @@ class UtilFile {
   // Takes a file path and deletes the file.
   ////////////////////////////////////////////////////////////////
   static bool deleteFile(String filePath) {
+    if (kIsWeb) return false;
     // Init variables
     bool isDeleted = false;
 
@@ -117,6 +124,7 @@ class UtilFile {
   // file.
   ////////////////////////////////////////////////////////////////
   static String getBase64Encoding(String filePath) {
+    if (kIsWeb) return '';
     // Init variables and read the file as bytes
     String base64Audio = "";
     File file = File(filePath);
@@ -131,6 +139,7 @@ class UtilFile {
   // Takes in a file path and returns the file name with extension.
   ////////////////////////////////////////////////////////////////
   static getFileNameWithExtension(String filePath) {
+    if (kIsWeb) return filePath;
     return filePath.split('/').last;
   }
 
@@ -138,6 +147,7 @@ class UtilFile {
   // Takes in a file path and returns the file name extension.
   ////////////////////////////////////////////////////////////////
   static getFileNameExtension(String localFilePath) {
+    if (kIsWeb) return '';
     return localFilePath.split('.').last.toUpperCase();
   }
 
@@ -145,6 +155,7 @@ class UtilFile {
   // Takes in a file path and returns whether the file exists.
   ////////////////////////////////////////////////////////////////
   static fileExists(String localFilePath) {
+    if (kIsWeb) return false;
     return File(localFilePath).existsSync();
   }
 
@@ -153,6 +164,10 @@ class UtilFile {
   // external storage directory.
   ////////////////////////////////////////////////////////////////
   static Future<String> getFilePathInExternalStorage(String fileName) async {
+    if (kIsWeb) {
+      AppLogger.debug("External storage unavailable on web; returning filename only.");
+      return fileName;
+    }
     // Get the external storage directory, append the file name, and return
     try {
       Directory? extStorageDirectory = await getExternalStorageDirectory();

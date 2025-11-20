@@ -12,6 +12,7 @@
 // Dart imports
 
 // Flutter external package imports
+import 'package:csc322_starter_app/screens/general/game/game_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -20,7 +21,7 @@ import 'package:flutter/material.dart';
 
 // App relative file imports
 import 'screens/general/screen_alternate.dart';
-import 'screens/general/active_games.dart';
+import 'screens/general/home_screen.dart';
 import 'widgets/navigation/widget_primary_scaffold.dart';
 import 'screens/auth/screen_login_validation.dart';
 import 'screens/settings/screen_profile_edit.dart';
@@ -94,11 +95,19 @@ class _MyAppState extends State<MyApp> {
         path: WidgetPrimaryScaffold.routeName,
         builder: (BuildContext context, GoRouterState state) => const WidgetPrimaryScaffold(),
       ),
-      GoRoute(path: ActiveGamesScreen.routeName, builder: (BuildContext context, GoRouterState state) => ActiveGamesScreen()),
+      GoRoute(path: HomeScreen.routeName, builder: (BuildContext context, GoRouterState state) => HomeScreen()),
       GoRoute(
         path: ScreenAlternate.routeName,
         builder: (BuildContext context, GoRouterState state) => ScreenAlternate(),
       ),
+      GoRoute(
+        path: '/game/:id',
+        name: 'game',
+        builder: (BuildContext context, GoRouterState state) {
+          final gameId = state.pathParameters['id']!;
+          return GameScreen(initialGameId: gameId);
+        },
+      )
     ],
   );
 
