@@ -1,7 +1,6 @@
 import 'package:csc322_starter_app/db_helpers/firestore_keys.dart';
 import 'package:csc322_starter_app/main.dart';
 import 'package:csc322_starter_app/providers/available_cards.dart';
-import 'package:csc322_starter_app/providers/chat_controller.dart';
 import 'package:csc322_starter_app/providers/player_hand.dart';
 import 'package:csc322_starter_app/providers/table_cards.dart';
 import 'package:csc322_starter_app/screens/general/game/widgets/showdown_card.dart';
@@ -11,29 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pubnub/pubnub.dart';
 
 import 'controllers/game_controller.dart';
 import 'models/game_stage.dart';
 import 'widgets/cards_section.dart';
 import 'widgets/players_header.dart';
 import 'widgets/role_chip.dart';
-
-final chatInputControllerProvider = Provider.autoDispose<TextEditingController>(
-  (ref) {
-    final c = TextEditingController();
-    ref.onDispose(() => c.dispose());
-    return c;
-  },
-);
-
-final chatScrollControllerProvider = Provider.autoDispose<ScrollController>((
-  ref,
-) {
-  final c = ScrollController();
-  ref.onDispose(() => c.dispose());
-  return c;
-});
 
 final actionInProgressProvider = StateProvider.autoDispose<bool>(
   (ref) => false,
@@ -50,20 +32,6 @@ class GameScreen extends ConsumerWidget {
     final controller = ref.read(gameControllerProvider(initialGameId).notifier);
     final betController = TextEditingController();
     final actionInProgress = ref.watch(actionInProgressProvider);
-    late final String chatChannel;
-    final chatController = ref.read(chatControllerProvider.notifier);
-    final chatStream = ref.watch(chatControllerProvider);
-
-    ref.listen(chatControllerProvider, (_, __) {});
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (initialGameId != null) {
-        ref.read(chatControllerProvider.notifier).joinGameChat(initialGameId!);
-      }
-    });
-
-    final chatInputController = ref.watch(chatInputControllerProvider);
-    final scrollController = ref.watch(chatScrollControllerProvider);
 
     ref.watch(cardsProvider);
     final hand = ref.watch(playerHandProvider);
@@ -95,7 +63,10 @@ class GameScreen extends ConsumerWidget {
         state.stage == GameStage.pregame;
     final stageDisplay = gameStageToDisplay(state.stage);
 
-    final myBet = state.playerBets[uid] ?? (me[FS_KEY_BET_AMOUNT] as int?) ?? 0;
+    final myBet =
+        state.playerBets[uid] ??
+        (me[FS_KEY_BET_AMOUNT] as int?) ??
+        0;
     final highestBet = state.currentBetAmount;
     final canCheck = myBet == highestBet;
     final isShowdown = state.stage == GameStage.showdown;
@@ -306,89 +277,6 @@ class GameScreen extends ConsumerWidget {
                 ),
               ),
             ],
-
-            Positioned(
-              bottom: 60,
-              left: 0,
-              right: 0,
-              child: Container(
-                height: 250,
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.4),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: StreamBuilder(
-                        stream: chatStream,
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData) return SizedBox();
-
-                          final controller = ref.read(
-                            chatControllerProvider.notifier,
-                          );
-                          final messages = controller.messageBuffer;
-
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (scrollController.hasClients) {
-                              scrollController.jumpTo(
-                                scrollController.position.maxScrollExtent,
-                              );
-                            }
-                          });
-
-                          return ListView.builder(
-                            controller: scrollController,
-                            padding: const EdgeInsets.all(8),
-                            itemCount: messages.length,
-                            itemBuilder: (context, i) {
-                              final env = messages[i];
-                              return ListTile(
-                                title: Text(
-                                  env.payload['text'] ?? '',
-                                  style: const TextStyle(color: Colors.white),
-                                ),
-                                subtitle: Text(
-                                  env.payload['sender'] ?? '',
-                                  style: const TextStyle(color: Colors.white70),
-                                ),
-                              );
-                            },
-                          );
-                        },
-                      ),
-                    ),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: chatInputController,
-                            decoration: InputDecoration(
-                              fillColor: Colors.white,
-                              filled: true,
-                              hintText: "Message...",
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.send),
-                          color: Colors.white,
-                          onPressed: () {
-                            final text = chatInputController.text.trim();
-                            if (text.isNotEmpty) {
-                              chatController.sendMessage(text);
-                              chatInputController.clear();
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
         bottomNavigationBar: RoleChip(
