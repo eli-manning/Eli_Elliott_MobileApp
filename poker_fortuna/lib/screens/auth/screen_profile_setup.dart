@@ -9,17 +9,11 @@
 //////////////////////////////////////////////////////////////////////////
 // Imports
 //////////////////////////////////////////////////////////////////////////
-// Dart imports
-import 'dart:io';
-
 // Flutter external package imports
-import 'package:csc322_starter_app/db_helpers/db_games.dart';
+import 'package:csc322_starter_app/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 // App relative file imports
@@ -30,7 +24,6 @@ import '../../util/logging/app_logger.dart';
 import '../../providers/provider_auth.dart';
 import '../../models/user_profile.dart';
 import '../../theme/colors.dart';
-import '../../main.dart';
 
 //////////////////////////////////////////////////////////////////
 // StateFUL widget which manages state. Simply initializes the
@@ -56,8 +49,7 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
   var _isInit = true;
   late ProviderUserProfile _providerUserProfile;
   late ProviderAuth _providerAuth;
-  File? pickedImage;
-  bool editingPicture = false;
+  bool _randomizingAvatar = false;
 
   // Finals used in this widget
   final _auth = FirebaseAuth.instance;
@@ -197,98 +189,26 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
   }
 
   ////////////////////////////////////////////////////////////////
-  // Upload profile image to Firebase Storage
+  // Randomize the avatar seed and persist via the provider.
   ////////////////////////////////////////////////////////////////
-  Future uploadProfileImage(String? uid) async {
-    if (pickedImage != null) {
-      final file = File(pickedImage!.path);
-      await _providerUserProfile.uploadAndSetNewUserProfileImage(file);
-    }
-    setState(() {
-      editingPicture = false;
-    });
-    Snackbar.show(SnackbarDisplayType.SB_SUCCESS, 'Profile Photo Saved Sucessfully', context);
-    // Get the file that was chosen
-  }
-
-  ////////////////////////////////////////////////////////////////
-  // Pick an image from the camera roll
-  ////////////////////////////////////////////////////////////////
-  Future pickImage() async {
+  Future<void> _randomizeAvatar() async {
+    if (_randomizingAvatar) return;
+    setState(() => _randomizingAvatar = true);
     try {
-      final pickedImage = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxHeight: 300,
-        maxWidth: 300,
-        imageQuality: 100,
-      );
-      if (pickedImage == null) return;
-
-      final imageTemporary = File(pickedImage.path);
-      setState(() => this.pickedImage = imageTemporary);
-      uploadProfileImage(_providerUserProfile.uid);
-    } on PlatformException catch (e) {
-      AppLogger.error('Failed to pick image: $e');
-    }
-  }
-
-  ////////////////////////////////////////////////////////////////
-  // Pick an image from the camera
-  ////////////////////////////////////////////////////////////////
-  Future takeImage() async {
-    try {
-      final pickedImage = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 10);
-      if (pickedImage == null) return;
-      final imageTemporary = File(pickedImage.path);
-      setState(() => this.pickedImage = imageTemporary);
-      uploadProfileImage(_providerUserProfile.uid);
-    } on PlatformException catch (e) {
-      AppLogger.error('Failed to pick image: $e');
-    }
-  }
-
-  ////////////////////////////////////////////////////////////////
-  //Makes the buttons visible that allow you too take a picture or
-  // select from camera roll
-  ////////////////////////////////////////////////////////////////
-  void setEditVisibile() {
-    setState(() {
-      editingPicture = !editingPicture;
-      if (!editingPicture) {
-        pickedImage = null;
+      await _providerUserProfile.randomizeAvatar();
+      if (mounted) {
+        Snackbar.show(SnackbarDisplayType.SB_SUCCESS, 'Avatar updated', context);
       }
-    });
-  }
-
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  // Helper methods to create an edit icon
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  Widget getEditIcon(Color color) => buildCircle(
-    color: Theme.of(context).inputDecorationTheme.iconColor!,
-    all: 5,
-    child: buildCircle(
-      color: color,
-      all: 8,
-      child: Icon(editingPicture ? Icons.edit_off_rounded : Icons.edit_rounded, size: 22, color: Colors.white),
-    ),
-  );
-  Widget buildCircle({required Widget child, required double all, required Color color}) {
-    return Container(
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-      padding: EdgeInsets.all(all),
-      child: child,
-    );
-  }
-
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  // Remove profile picture via provider
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  Future removeProfileImage() async {
-    _providerUserProfile.removeUserProfileImage();
-    setState(() {
-      pickedImage = null;
-      editingPicture = false;
-    });
+    } catch (e) {
+      AppLogger.error('Failed to update avatar: $e');
+      if (mounted) {
+        Snackbar.show(SnackbarDisplayType.SB_ERROR, 'Could not update avatar', context);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _randomizingAvatar = false);
+      }
+    }
   }
 
 
@@ -325,116 +245,29 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
                   Center(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 30, top: 20),
-                      child: GestureDetector(
-                        onTap: () => setEditVisibile(),
-                        child: Stack(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(5.0),
-                              child: ProfileAvatar(
-                                radius: 100,
-                                userImage: pickedImage == null
-                                    ? _providerUserProfile.userImage
-                                    : Image.file(pickedImage!).image,
-                                userWholeName: _providerUserProfile.wholeName,
-                              ),
-                            ),
-                            Positioned(
-                              bottom: 10,
-                              right: 10,
-                              child: getEditIcon(
-                                Theme.of(context).inputDecorationTheme.iconColor ?? CustomColors.statusInfo,
-                              ),
-                            ),
-                          ],
-                        ),
+                      child: Column(
+                        children: [
+                          ProfileAvatar(
+                            radius: 60,
+                            userImage: _providerUserProfile.userImage,
+                            userWholeName: _providerUserProfile.wholeName,
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton.icon(
+                            onPressed: _randomizingAvatar ? null : _randomizeAvatar,
+                            icon: _randomizingAvatar
+                                ? const SizedBox(
+                                    height: 16,
+                                    width: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.shuffle),
+                            label: Text(_randomizingAvatar ? 'Updating...' : 'Randomize Avatar'),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  ///////////////////////////////////////////////////////////////////////
-                  // Profile Image Edit Buttons
-                  ///////////////////////////////////////////////////////////////////////
-                  if (editingPicture)
-                    Wrap(
-                      runSpacing: 10,
-                      spacing: 10,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(0.0),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              backgroundColor: CustomColors.statusInfo,
-                              foregroundColor: Colors.white,
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.image_outlined, color: Colors.white, size: 20),
-                                SizedBox(width: 5),
-                                Text("Gallery", style: TextStyle(fontSize: 15)),
-                              ],
-                            ),
-                            // onPressed: () => pickImage(ImageSource.gallery, context),
-                            onPressed: () => pickImage(),
-                          ),
-                        ),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            backgroundColor: CustomColors.statusInfo,
-                            foregroundColor: Colors.white,
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Align(
-                                alignment: Alignment.center,
-                                child: Icon(CupertinoIcons.photo_camera, color: Colors.white, size: 20),
-                              ),
-                              SizedBox(width: 5),
-                              Text("Capture", style: TextStyle(fontSize: 15)),
-                            ],
-                          ),
-                          onPressed: () => takeImage(),
-                          // onPressed: () => pickImage(ImageSource.camera, context),
-                        ),
-                        if (_providerUserProfile.userImage != null)
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              backgroundColor: CustomColors.statusInfo,
-                              foregroundColor: Colors.white,
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Align(
-                                  alignment: Alignment.center,
-                                  child: Icon(CupertinoIcons.delete, color: Colors.white, size: 20),
-                                ),
-                                SizedBox(width: 5),
-                                Text("Delete", style: TextStyle(fontSize: 15)),
-                              ],
-                            ),
-                            onPressed: () => removeProfileImage(),
-                            // onPressed: () => pickImage(ImageSource.camera, context),
-                          ),
-                      ],
-                    ),
-                  if (pickedImage != null && editingPicture)
-                    ElevatedButton(
-                      onPressed: () {
-                        if (pickedImage != null) {
-                          uploadProfileImage(_providerUserProfile.uid);
-                        }
-                        setState(() {
-                          editingPicture = false;
-                        });
-                      },
-                      child: const Text("Upload Image"),
-                    ),
                   ///////////////////////////////////////////////////////////////////////
                   // First Name Text Field
                   ///////////////////////////////////////////////////////////////////////
@@ -491,12 +324,6 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
                                 _trySubmit();
                               },
                               child: widget.isAuth ? const Text("Submit") : const Text("Update"),
-                            ),
-                            ElevatedButton(
-                              onPressed: () {
-                                DbGames.randomizeAvatarSeed();
-                              },
-                              child: const Text("Randomize Icon"),
                             ),
                           ],
                         ),
