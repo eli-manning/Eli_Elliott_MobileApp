@@ -1,8 +1,7 @@
 // -----------------------------------------------------------------------
 // Filename: screen_provider_setup.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/27/2024
-// Copyright: (c) 2024 CSC322
 // Description: This file contains the screen for setting up the user's
 //              profile.
 
@@ -23,7 +22,6 @@ import '../../util/message_display/snackbar.dart';
 import '../../util/logging/app_logger.dart';
 import '../../providers/provider_auth.dart';
 import '../../models/user_profile.dart';
-import '../../theme/colors.dart';
 
 //////////////////////////////////////////////////////////////////
 // StateFUL widget which manages state. Simply initializes the
@@ -50,6 +48,9 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
   late ProviderUserProfile _providerUserProfile;
   late ProviderAuth _providerAuth;
   bool _randomizingAvatar = false;
+  String? _tempAvatarSeed;
+  ImageProvider? _tempAvatarImage;
+  bool _updated = false;
 
   // Finals used in this widget
   final _auth = FirebaseAuth.instance;
@@ -92,6 +93,15 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
     // Get the providers
     _providerUserProfile = ref.watch(providerUserProfile);
     _providerAuth = ref.watch(providerAuth);
+    _tempAvatarSeed = _providerUserProfile.avatarSeed.isEmpty
+        ? null
+        : _providerUserProfile.avatarSeed;
+    _tempAvatarImage = _providerUserProfile.userImage;
+    if (_tempAvatarImage == null && (_tempAvatarSeed ?? '').isNotEmpty) {
+      _tempAvatarImage = NetworkImage(
+        "https://api.dicebear.com/7.x/adventurer/png?seed=$_tempAvatarSeed",
+      );
+    }
   }
 
   @override
@@ -103,7 +113,12 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
   // Attempts to either login to existing account or signup for
   // new account.
   ////////////////////////////////////////////////////////////////
-  void _submitAuthForm(String email, String password, bool isLogin, BuildContext ctx) async {
+  void _submitAuthForm(
+    String email,
+    String password,
+    bool isLogin,
+    BuildContext ctx,
+  ) async {
     try {
       // Update screen to indicate loading spinner
       setState(() {});
@@ -112,7 +127,10 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
       User? user = _auth.currentUser;
       if (isLogin) {
         // Attempt login
-        String errorMessage = (await _providerAuth.signinWithPassword(email, password)).trim();
+        String errorMessage = (await _providerAuth.signinWithPassword(
+          email,
+          password,
+        )).trim();
 
         // If there was an error, display it...otherwise return true for success
         if (errorMessage.isNotEmpty) {
@@ -124,17 +142,23 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
       } else {
         // ...otherwise, attempt to create a new account
         // Attempt to create a new account
-        await _auth.createUserWithEmailAndPassword(email: email, password: password);
+        await _auth.createUserWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
 
         // Send verification e-mail and create initial user profile
         try {
           await FirebaseAuth.instance.currentUser?.sendEmailVerification();
           _providerUserProfile.email = user?.email ?? email;
-          _providerUserProfile.accountCreationStep = AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO;
+          _providerUserProfile.accountCreationStep =
+              AccountCreationStep.ACC_STEP_ONBOARDING_PROFILE_CONTACT_INFO;
           await _providerUserProfile.writeUserProfileToDb();
           _providerAuth.isSigningIn = false;
         } catch (e) {
-          AppLogger.warning("Issue with sending email verification or writing to user profile.  email: $e");
+          AppLogger.warning(
+            "Issue with sending email verification or writing to user profile.  email: $e",
+          );
         }
 
         // ...and send verification email
@@ -143,7 +167,11 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
 
           // ...and display to user as "Snack bar" pop-up at bottom of screen
           if (mounted) {
-            Snackbar.show(SnackbarDisplayType.SB_INFO, 'Check ${user.email} for verification link.', context);
+            Snackbar.show(
+              SnackbarDisplayType.SB_INFO,
+              'Check ${user.email} for verification link.',
+              context,
+            );
           }
         }
       }
@@ -164,7 +192,7 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
   // Does basic validation and attempts to authenticate using the
   // method called in from the parent screen/widget.
   ////////////////////////////////////////////////////////////////
-  void _trySubmit() {
+  Future<void> _trySubmit() async {
     // Unfocus from any controls that may have focus to disengage the keyboard
     FocusScope.of(context).unfocus();
 
@@ -177,32 +205,75 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
       // Update profile information and write to database
       _providerUserProfile.firstName = _firstNameController.text.trim();
       _providerUserProfile.lastName = _lastNameController.text.trim();
-      _providerUserProfile.accountCreationStep = AccountCreationStep.ACC_STEP_ONBOARDING_COMPLETE;
-      _providerUserProfile.writeUserProfileToDb();
+      _providerUserProfile.accountCreationStep =
+          AccountCreationStep.ACC_STEP_ONBOARDING_COMPLETE;
+      if ((_tempAvatarSeed ?? '').isNotEmpty) {
+        _providerUserProfile.avatarSeed = _tempAvatarSeed!;
+      }
+      await _providerUserProfile.writeUserProfileToDb();
+      _updated = false;
 
       //If saving a snack-bar will appear and will pop the navigator
       if (!widget.isAuth) {
-        Snackbar.show(SnackbarDisplayType.SB_SUCCESS, "Profile Updated", context);
+        Snackbar.show(
+          SnackbarDisplayType.SB_SUCCESS,
+          "Profile Updated",
+          context,
+        );
         context.pop();
       }
     }
   }
 
+  Future<bool> _confirmExit() async {
+    if (!_updated) return true;
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Unsaved Changes'),
+        content: const Text(
+          'You have unsaved changes. Are you sure you want to exit?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Exit'),
+          ),
+        ],
+      ),
+    );
+    return shouldExit ?? false;
+  }
+
   ////////////////////////////////////////////////////////////////
-  // Randomize the avatar seed and persist via the provider.
+  // Randomize the avatar seed locally; optionally persist when requested.
   ////////////////////////////////////////////////////////////////
-  Future<void> _randomizeAvatar() async {
+  Future<void> _randomizeAvatar(bool persist) async {
     if (_randomizingAvatar) return;
     setState(() => _randomizingAvatar = true);
     try {
-      await _providerUserProfile.randomizeAvatar();
-      if (mounted) {
-        Snackbar.show(SnackbarDisplayType.SB_SUCCESS, 'Avatar updated', context);
+      final newSeed = UserProfile.generateAvatarSeed();
+      _tempAvatarSeed = newSeed;
+      _tempAvatarImage = NetworkImage(
+        "https://api.dicebear.com/7.x/adventurer/png?seed=$newSeed",
+      );
+      if (mounted) setState(() {});
+      if (persist) {
+        _providerUserProfile.avatarSeed = newSeed;
+        await _providerUserProfile.writeUserProfileToDb();
       }
     } catch (e) {
       AppLogger.error('Failed to update avatar: $e');
       if (mounted) {
-        Snackbar.show(SnackbarDisplayType.SB_ERROR, 'Could not update avatar', context);
+        Snackbar.show(
+          SnackbarDisplayType.SB_ERROR,
+          'Could not update avatar',
+          context,
+        );
       }
     } finally {
       if (mounted) {
@@ -211,24 +282,29 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
     }
   }
 
-
   //////////////////////////////////////////////////////////////////////////
   // Primary Flutter method overriden which describes the layout
   // and bindings for this widget.
   //////////////////////////////////////////////////////////////////////////
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      body: Form(
-        key: _formKey,
-        child: AutofillGroup(
-          child: SingleChildScrollView(
-            child: Container(
-              constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height),
-              child: Column(
-                mainAxisAlignment: widget.isAuth ? MainAxisAlignment.center : MainAxisAlignment.start,
-                children: [
+    return WillPopScope(
+      onWillPop: _confirmExit,
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: Form(
+          key: _formKey,
+          child: AutofillGroup(
+            child: SingleChildScrollView(
+              child: Container(
+                constraints: BoxConstraints(
+                  minHeight: MediaQuery.of(context).size.height,
+                ),
+                child: Column(
+                  mainAxisAlignment: widget.isAuth
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.start,
+                  children: [
                   ///////////////////////////////////////////////////////////////////////
                   // Logo
                   ///////////////////////////////////////////////////////////////////////
@@ -249,20 +325,35 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
                         children: [
                           ProfileAvatar(
                             radius: 60,
-                            userImage: _providerUserProfile.userImage,
+                            userImage:
+                                _tempAvatarImage ??
+                                _providerUserProfile.userImage,
                             userWholeName: _providerUserProfile.wholeName,
                           ),
                           const SizedBox(height: 12),
                           TextButton.icon(
-                            onPressed: _randomizingAvatar ? null : _randomizeAvatar,
+                            onPressed: _randomizingAvatar
+                                ? null
+                                : () {
+                                    _randomizeAvatar(false);
+                                  setState(() {
+                                      _updated = true;
+                                    });
+                                  },
                             icon: _randomizingAvatar
                                 ? const SizedBox(
                                     height: 16,
                                     width: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
                                   )
                                 : const Icon(Icons.shuffle),
-                            label: Text(_randomizingAvatar ? 'Updating...' : 'Randomize Avatar'),
+                            label: Text(
+                              _randomizingAvatar
+                                  ? 'Updating...'
+                                  : 'Randomize Avatar',
+                            ),
                           ),
                         ],
                       ),
@@ -284,6 +375,7 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
                         }
                         return null;
                       },
+                      onChanged: (_) => _updated = true,
                       onSaved: (value) {},
                       keyboardType: TextInputType.name,
                       decoration: InputDecoration(labelText: 'First Name'),
@@ -305,6 +397,7 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
                         }
                         return null;
                       },
+                      onChanged: (_) => _updated = true,
                       onSaved: (value) {},
                       keyboardType: TextInputType.name,
                       decoration: InputDecoration(labelText: 'Last Name'),
@@ -323,7 +416,9 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
                               onPressed: () {
                                 _trySubmit();
                               },
-                              child: widget.isAuth ? const Text("Submit") : const Text("Update"),
+                              child: widget.isAuth
+                                  ? const Text("Submit")
+                                  : const Text("Update"),
                             ),
                           ],
                         ),
@@ -332,7 +427,8 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 0),
                           child: TextButton(
-                            onPressed: () => _providerAuth.clearAuthedUserDetailsAndSignout(),
+                            onPressed: () => _providerAuth
+                                .clearAuthedUserDetailsAndSignout(),
                             child: const Text("Log out"),
                           ),
                         ),
@@ -341,6 +437,7 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
                 ],
               ),
             ),
+          ),
           ),
         ),
       ),

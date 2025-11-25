@@ -27,6 +27,7 @@ class ProviderUserProfile extends ChangeNotifier {
   // The "instance variables" managed in this state
   UserProfile _userProfile = UserProfile.empty();
   ImageProvider? _userImage;
+  ImageProvider? _tempUserImage;
   bool _dataLoaded = false;
   bool _imageLoaded = false;
   bool _internetIssues = false;
@@ -87,6 +88,12 @@ class ProviderUserProfile extends ChangeNotifier {
   ImageProvider? get userImage => _userImage;
   set userImage(ImageProvider? value) {
     _userImage = value;
+    notifyListeners();
+  }
+
+  ImageProvider? get tempUserImage => _tempUserImage;
+  set tempUserImage(ImageProvider? value) {
+    _tempUserImage = value;
     notifyListeners();
   }
 
@@ -244,13 +251,14 @@ class ProviderUserProfile extends ChangeNotifier {
   }
 
   Future<String> randomizeAvatar({bool persist = true}) async {
-    final newSeed = UserProfile.generateAvatarSeed();
-    _userProfile.avatarSeed = newSeed;
-    _setAvatarImage(newSeed);
-    notifyListeners();
     if (persist) {
       await writeUserProfileToDb();
+      return _userProfile.avatarSeed;
     }
+    final newSeed = UserProfile.generateAvatarSeed();
+    // _userProfile.avatarSeed = newSeed;
+    _setAvatarImage(newSeed);
+    notifyListeners();
     return newSeed;
   }
 
