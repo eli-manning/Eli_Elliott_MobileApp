@@ -3,6 +3,7 @@ import 'package:csc322_starter_app/main.dart';
 import 'package:csc322_starter_app/providers/available_cards.dart';
 import 'package:csc322_starter_app/providers/player_hand.dart';
 import 'package:csc322_starter_app/providers/table_cards.dart';
+import 'package:csc322_starter_app/screens/general/game/widgets/raise_overlay.dart';
 import 'package:csc322_starter_app/screens/general/game/widgets/showdown_card.dart';
 import 'package:csc322_starter_app/screens/general/home_screen.dart';
 import 'package:flutter/material.dart';
@@ -26,11 +27,42 @@ class GameScreen extends ConsumerWidget {
 
   final String? initialGameId;
 
+  void _openRaiseOverlay(
+    BuildContext context,
+    Future<void> Function(int) onRaise,
+    int currentBet,
+    int myBet,
+    int myChips,
+    int smallBlind,
+    int bigBlind,
+    int potAmount,
+  ) {
+    showModalBottomSheet(
+      useSafeArea: true,
+      isScrollControlled: true,
+      context: context,
+      builder: (_) => RaiseOverlay(
+        onRaise: onRaise,
+        currentBet: currentBet,
+        myBet: myBet,
+        myChips: myChips,
+        smallBlind: smallBlind,
+        bigBlind: bigBlind,
+        potAmount: potAmount,
+      ),
+    );
+  }
+
+  int _parseChips(dynamic value) {
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(gameControllerProvider(initialGameId));
     final controller = ref.read(gameControllerProvider(initialGameId).notifier);
-    final betController = TextEditingController();
     final actionInProgress = ref.watch(actionInProgressProvider);
 
     ref.watch(cardsProvider);
@@ -63,13 +95,11 @@ class GameScreen extends ConsumerWidget {
         state.stage == GameStage.pregame;
     final stageDisplay = gameStageToDisplay(state.stage);
 
-    final myBet =
-        state.playerBets[uid] ??
-        (me[FS_KEY_BET_AMOUNT] as int?) ??
-        0;
+    final myBet = state.playerBets[uid] ?? (me[FS_KEY_BET_AMOUNT] as int?) ?? 0;
     final highestBet = state.currentBetAmount;
     final canCheck = myBet == highestBet;
     final isShowdown = state.stage == GameStage.showdown;
+    final myChips = _parseChips(me[FS_KEY_CHIPS]);
 
     return PopScope(
       canPop: false,
@@ -180,21 +210,25 @@ class GameScreen extends ConsumerWidget {
                               child: Text('Check'),
                             )
                           else
-                            TextButton(
-                              onPressed: () async {
-                                final notifier = ref.read(
-                                  actionInProgressProvider.notifier,
-                                );
-                                if (notifier.state) return;
-                                notifier.state = true;
-                                try {
-                                  await controller.call(context, profile.uid);
-                                } finally {
-                                  notifier.state = false;
-                                }
-                                ;
-                              },
-                              child: Text('Call'),
+                            Column(
+                              children: [
+                                TextButton(
+                                  onPressed: () async {
+                                    final notifier = ref.read(
+                                      actionInProgressProvider.notifier,
+                                    );
+                                    if (notifier.state) return;
+                                    notifier.state = true;
+                                    try {
+                                      await controller.call(context, profile.uid);
+                                    } finally {
+                                      notifier.state = false;
+                                    }
+                                    ;
+                                  },
+                                  child: Text('Call +${highestBet - myBet}'),
+                                ),
+                              ],
                             ),
                           TextButton(
                             onPressed: () async {
@@ -215,41 +249,35 @@ class GameScreen extends ConsumerWidget {
                             },
                             child: Text('Fold'),
                           ),
-                          SizedBox(
-                            width: 80,
-                            child: TextField(
-                              controller: betController,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Raise',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
+                          // SizedBox(
+                          //   width: 80,
+                          //   child: TextField(
+                          //     controller: betController,
+                          //     keyboardType: TextInputType.number,
+                          //     decoration: const InputDecoration(
+                          //       labelText: 'Raise',
+                          //       border: OutlineInputBorder(),
+                          //       isDense: true,
+                          //     ),
+                          //   ),
+                          // ),
+                          // const SizedBox(width: 8),
                           ElevatedButton(
-                            onPressed: () async {
-                              final amount =
-                                  int.tryParse(betController.text) ?? 0;
-                              if (amount > 0) {
-                                final notifier = ref.read(
-                                  actionInProgressProvider.notifier,
-                                );
-                                if (notifier.state) return;
-                                notifier.state = true;
-                                try {
-                                  await controller.placeBet(
-                                    context,
-                                    profile.uid,
-                                    amount,
-                                  );
-                                  betController.clear();
-                                } finally {
-                                  notifier.state = false;
-                                }
-                                ;
-                              }
+                            onPressed: () {
+                              _openRaiseOverlay(
+                                context,
+                                (amount) => controller.placeBet(
+                                  context,
+                                  profile.uid,
+                                  amount,
+                                ),
+                                highestBet,
+                                myBet,
+                                myChips,
+                                state.smallBlindAmount,
+                                state.bigBlindAmount,
+                                state.potAmount,
+                              );
                             },
                             child: const Text('Raise'),
                           ),
