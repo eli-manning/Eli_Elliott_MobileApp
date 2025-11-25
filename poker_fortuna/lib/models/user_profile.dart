@@ -9,6 +9,8 @@
 // Imports
 //////////////////////////////////////////////////////////////////////////
 // Flutter external package imports
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 // App relative imports
@@ -198,6 +200,14 @@ class UserProfile {
     // Create empty map
     Map<String, dynamic> jsonObject = {};
 
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    final rand = Random.secure();
+
+    String randomString = List.generate(
+      12,
+      (index) => chars[rand.nextInt(chars.length)],
+    ).join();
+
     // Add all fields to the json map
     //dbObject[""] = uid; // FYI: Not currently stored in DB
     jsonObject["first_name"] = firstName;
@@ -214,6 +224,7 @@ class UserProfile {
       accountCreationStep,
     );
     jsonObject[FS_KEY_CHIPS] = chips;
+    jsonObject[FS_KEY_AVATAR_SEED] = randomString;
 
     // Return the JSON object
     return jsonObject;
