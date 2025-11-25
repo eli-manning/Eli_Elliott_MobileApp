@@ -9,9 +9,6 @@
 //////////////////////////////////////////////////////////////////////////
 // Imports
 //////////////////////////////////////////////////////////////////////////
-// Dart imports
-import 'dart:io';
-
 // Flutter external package imports
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -62,6 +59,12 @@ class ProviderUserProfile extends ChangeNotifier {
   }
 
   String get wholeName => "${_userProfile.firstName} ${_userProfile.lastName}";
+  String get avatarSeed => _userProfile.avatarSeed;
+  set avatarSeed(String value) {
+    _userProfile.avatarSeed = value;
+    _setAvatarImage(value);
+    notifyListeners();
+  }
 
   String get email => _userProfile.email;
   set email(String value) {
@@ -181,7 +184,7 @@ class ProviderUserProfile extends ChangeNotifier {
     _dataLoaded = true;
 
     // Update display name and image if needed
-    await fetchUserProfileImageIfNeeded();
+    _setAvatarImage(userProfile.avatarSeed);
     notifyListeners();
   }
 
@@ -191,8 +194,7 @@ class ProviderUserProfile extends ChangeNotifier {
   ////////////////////////////////////////////////////////////////////////////////////////////
 
   ////////////////////////////////////////////////////////////////////////////////////////////
-  // Get the user profile image from the DB helper (in GCS) and notify listeners if it is not
-  // already there (notify is triggered by called method, so not done here)
+  // Ensure the avatar image derived from the stored DiceBear seed is available locally.
   ////////////////////////////////////////////////////////////////////////////////////////////
   Future<bool> fetchUserProfileImageIfNeeded() async {
     // Ensure profile data (uid) has been loaded first
@@ -202,40 +204,15 @@ class ProviderUserProfile extends ChangeNotifier {
 
     // Load image if not already loaded
     if (!_imageLoaded) {
-      if (await DBUserProfile.fetchUserProfileImageAndSyncProvider(this)) {
-        _imageLoaded = true;
-        return true;
-      } else {
-        return false;
+      _setAvatarImage(_userProfile.avatarSeed);
+      if (_imageLoaded) {
+        notifyListeners();
       }
+      return _imageLoaded;
     }
 
     // If made it here, we already have a profile
     return true;
-  }
-
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  // Takes in a file (to an image) and uploads as new user profile image using the DB helper
-  // (in GCS) and notifies listeners (notify is triggered by called method, so not done here)
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  uploadAndSetNewUserProfileImage(File imageFile) async {
-    // Convert file to image and set (which notifies listeners) to local profile picture
-    userImage = FileImage(imageFile);
-
-    // Upload image to Google Cloud Storage
-    await DBUserProfile.uploadNewUserProfileImage(imageFile, this);
-  }
-
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  // Removes user profile image using the DB helper (in GCS) and notifies listeners
-  // (notify is triggered by called method, so not done here)
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  removeUserProfileImage() async {
-    // Update image
-    userImage = null;
-
-    // Remove image from Google Cloud Storage
-    await DBUserProfile.deleteUserProfileImage(this);
   }
 
   ////////////////////////////////////////////////////////////////////////////////////////////
@@ -264,6 +241,38 @@ class ProviderUserProfile extends ChangeNotifier {
     _dataLoaded = true;
     notifyListeners();
     return success;
+  }
+
+  Future<String> randomizeAvatar({bool persist = true}) async {
+    final newSeed = UserProfile.generateAvatarSeed();
+    _userProfile.avatarSeed = newSeed;
+    _setAvatarImage(newSeed);
+    notifyListeners();
+    if (persist) {
+      await writeUserProfileToDb();
+    }
+    return newSeed;
+  }
+
+  String avatarUrl() {
+    if (_userProfile.avatarSeed.isEmpty) {
+      return '';
+    }
+    return _buildDiceBearUrl(_userProfile.avatarSeed);
+  }
+
+  void _setAvatarImage(String seed) {
+    if (seed.isEmpty) {
+      _userImage = null;
+      _imageLoaded = false;
+      return;
+    }
+    _userImage = NetworkImage(_buildDiceBearUrl(seed));
+    _imageLoaded = true;
+  }
+
+  String _buildDiceBearUrl(String seed) {
+    return "https://api.dicebear.com/7.x/adventurer/png?seed=$seed";
   }
 
   ////////////////////////////////////////////////////////////////////////////////

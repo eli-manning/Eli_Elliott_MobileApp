@@ -11,14 +11,11 @@
 ////////////////////////////////////////////////////////////////////////////////////////////
 // Dart imports
 import 'dart:async';
-import 'dart:io';
 
 // Flutter external package imports
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 
 // App relative file imports
 import '../providers/provider_user_profile.dart';
@@ -77,6 +74,11 @@ class DBUserProfile {
               data["email"] = user.email;
               UserProfile userProfile = UserProfile.defFromJsonDbObject(data, user.uid);
               userProfile.uid = uid;
+              final avatarSeedMissing = (data[FS_KEY_AVATAR_SEED] as String?)?.isEmpty ?? true;
+              if (avatarSeedMissing) {
+                userProfile.avatarSeed = UserProfile.generateAvatarSeed();
+                await writeUserProfile(userProfile, merge: true);
+              }
 
               // Use the provider to update the profile with new data
               await providerUserProfile.updateUserProfile(userProfile);
@@ -150,114 +152,30 @@ class DBUserProfile {
   }
 
   ////////////////////////////////////////////////////////////////////////////////////////////
-  // Pulls the Firebase user's user profile image from Cloud Storage and uses the passed in
-  // provider to update displays througout the app.
-  //
-  // Returns true if image data was fetched and set in provider; false otherwise
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  static Future<bool> fetchUserProfileImageAndSyncProvider(ProviderUserProfile providerUserProfile) async {
-    // Initialize success variable
-    bool success = false;
-
-    // Get a Google Storage reference to the profile picture
-    final ref =
-        FirebaseStorage.instance.ref().child('users/${providerUserProfile.uid}/profile_picture/userProfilePicture.jpg');
-
-    // Try to download the image
-    try {
-      Uint8List? imageData = await ref.getData();
-      if (imageData == null) {
-        providerUserProfile.userImage = null;
-      } else {
-        providerUserProfile.userImage = MemoryImage(imageData);
-      }
-      //var url = await ref.getDownloadURL();
-      //userProfileProvider.userImage = NetworkImage(url);
-      success = true;
-    } catch (e) {
-      // If ref is bad/incomplete, set to local image
-      providerUserProfile.userImage = null;
-    }
-
-    // Return status
-    return success;
-  }
-
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  // Attempts to pull a profile picture from Cloud Storage using a UID that is passed in. Only
-  // attempts fetch if the attemptFetch parameter is true; otherwise, returns default icon.
-  //
-  // Returns an image (MIC logo if no image retreived)
+  // Attempts to pull a profile avatar for a UID using the DiceBear API seed stored in
+  // Firestore. Only attempts fetch if the attemptFetch parameter is true; otherwise,
+  // returns null.
   ////////////////////////////////////////////////////////////////////////////////////////////
   static Future<ImageProvider?> fetchUserProfileImageFromUid(String uid, bool attemptFetch) async {
-    if (attemptFetch) {
-      // Get a Google Storage reference to the profile picture
-      final ref = FirebaseStorage.instance.ref().child('users/$uid/profile_picture/userProfilePicture.jpg');
-
-      // Try to download the image
-      try {
-        Uint8List? imageData = await ref.getData();
-        if (imageData != null) {
-          return MemoryImage(imageData);
-        }
-      } catch (e) {
-        AppLogger.error("Failed to fetch user profile image from uid: $e");
-      }
+    if (!attemptFetch) {
+      return null;
     }
-
-    // If image fetch failed, return null
-    return null;
-  }
-
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  // Uplads the user profile image to Google Cloud Storage
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  static Future<bool> uploadNewUserProfileImage(File imageFile, ProviderUserProfile providerUserProfile) async {
-    // Initialize success variable
-    bool success = false;
 
     try {
-      // Get a reference to the logged-in user's profile pic and upload the new picture
-      final gcsPath = 'users/${providerUserProfile.uid}/profile_picture/userProfilePicture.jpg';
-      final ref = FirebaseStorage.instance.ref().child(gcsPath);
-
-      // Get existing metadata, upload the file, and then re-upload the metadata
-      try {
-        final existingMetadata = await ref.getMetadata();
-        await ref.putFile(
-            imageFile, SettableMetadata(customMetadata: existingMetadata.customMetadata ?? <String, String>{}));
-      } catch (e) {
-        Map<String, String> customMetadata = {};
-        ref.putFile(imageFile, SettableMetadata(customMetadata: customMetadata));
+      final doc = await FirebaseFirestore.instance.collection(FS_COL_IC_USER_PROFILES).doc(uid).get();
+      final seed = (doc.data()?[FS_KEY_AVATAR_SEED] as String?) ?? "";
+      if (seed.isEmpty) {
+        return null;
       }
-      success = true;
+      return NetworkImage(_buildAvatarUrl(seed));
     } catch (e) {
-      AppLogger.error("Failed To Upload: $e");
-
-      success = false;
+      AppLogger.error("Failed to fetch user profile image from uid: $e");
+      return null;
     }
-
-    return success;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  // Deletes the user profile image from Google Cloud Storage
-  ////////////////////////////////////////////////////////////////////////////////////////////
-  static Future<bool> deleteUserProfileImage(ProviderUserProfile providerUserProfile) async {
-    // Initialize success variable
-    bool success = false;
-
-    try {
-      // Get a reference to the logged-in user's profile pic and upload the new picture
-      final gcsPath = 'users/${providerUserProfile.uid}/profile_picture/userProfilePicture.jpg';
-      final ref = FirebaseStorage.instance.ref().child(gcsPath);
-      await ref.delete();
-      success = true;
-    } catch (e) {
-      success = false;
-    }
-
-    return success;
+  static String _buildAvatarUrl(String seed) {
+    return "https://api.dicebear.com/7.x/adventurer/png?seed=$seed";
   }
 
 ////////////////////////////////////////////////////////////////////////////////
