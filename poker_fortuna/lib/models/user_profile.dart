@@ -39,6 +39,7 @@ class UserProfile {
   String _firstName = "";
   String _lastName = "";
   String _email = "";
+  String _avatarSeed = "";
   int _chips = 1000;
   PermissionLevel _permissionLevel = PermissionLevel.PRODUCTION;
   int _accountCreationTime = 0;
@@ -57,6 +58,7 @@ class UserProfile {
     this._firstName,
     this._lastName,
     this._email,
+    this._avatarSeed,
     this._chips,
     this._permissionLevel,
     this._accountCreationTime,
@@ -70,6 +72,7 @@ class UserProfile {
     _lastName = "";
     _firstName = "";
     _email = "";
+    _avatarSeed = "";
     _chips = 1000;
     _permissionLevel = PermissionLevel.PRODUCTION;
     _accountCreationTime = 0;
@@ -88,7 +91,11 @@ class UserProfile {
     firstName = jsonObject["first_name"] ?? "";
     lastName = jsonObject["last_name"] ?? "";
     email = jsonObject["email"] ?? "";
+    _avatarSeed = (jsonObject[FS_KEY_AVATAR_SEED] as String?) ?? "";
     uid = firebaseUid;
+    if (_avatarSeed.isEmpty) {
+      _avatarSeed = generateAvatarSeed();
+    }
     _chips = (jsonObject[FS_KEY_CHIPS] as num?)?.toInt() ?? 1000;
     permissionLevel = _getPermissionLevelFromString(
       jsonObject["permission_level"] ??
@@ -119,6 +126,7 @@ class UserProfile {
   set accountCreationStep(AccountCreationStep value) =>
       _accountCreationStep = value;
   set chips(int value) => _chips = value;
+  set avatarSeed(String value) => _avatarSeed = value;
 
   ////////////////////////////////////////////////////////////////////////
   // GETTERS
@@ -127,6 +135,7 @@ class UserProfile {
   String get firstName => _firstName;
   String get lastName => _lastName;
   String get email => _email;
+  String get avatarSeed => _avatarSeed;
 
   PermissionLevel get permissionLevel => _permissionLevel;
   int get accountCreationTime => _accountCreationTime;
@@ -194,19 +203,27 @@ class UserProfile {
   }
 
   ////////////////////////////////////////////////////////////////////////
+  // Generates a random avatar seed for the DiceBear API.
+  static String generateAvatarSeed() {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    final rand = Random.secure();
+
+    return List.generate(
+      12,
+      (index) => chars[rand.nextInt(chars.length)],
+    ).join();
+  }
+
   // Converts to JSON for saving to noSQL database
   ////////////////////////////////////////////////////////////////////////
   Map<String, dynamic> toJsonForDb() {
     // Create empty map
     Map<String, dynamic> jsonObject = {};
 
-    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    final rand = Random.secure();
-
-    String randomString = List.generate(
-      12,
-      (index) => chars[rand.nextInt(chars.length)],
-    ).join();
+    // Ensure an avatar seed exists before persisting.
+    if (_avatarSeed.isEmpty) {
+      _avatarSeed = generateAvatarSeed();
+    }
 
     // Add all fields to the json map
     //dbObject[""] = uid; // FYI: Not currently stored in DB
@@ -224,7 +241,7 @@ class UserProfile {
       accountCreationStep,
     );
     jsonObject[FS_KEY_CHIPS] = chips;
-    jsonObject[FS_KEY_AVATAR_SEED] = randomString;
+    jsonObject[FS_KEY_AVATAR_SEED] = _avatarSeed;
 
     // Return the JSON object
     return jsonObject;

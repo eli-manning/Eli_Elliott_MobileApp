@@ -252,16 +252,15 @@ class DbGames {
   }
 
   static Future<String> getAvatarSeed(String uid) async {
-
     final doc = await _db.collection(FS_COL_IC_USER_PROFILES).doc(uid).get();
 
     final data = doc.data();
-    return (data?[FS_KEY_AVATAR_SEED]) ?? 'aaaaaaaaaaaa';
+    return (data?[FS_KEY_AVATAR_SEED] as String?) ?? 'pokerpal';
   }
 
-  static Future<void> randomizeAvatarSeed() async {
+  static Future<String?> randomizeAvatarSeed() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return;
+    if (uid == null) return null;
 
     final userRef = _db.collection(FS_COL_IC_USER_PROFILES).doc(uid);
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -274,5 +273,6 @@ class DbGames {
 
 
     await userRef.set({FS_KEY_AVATAR_SEED: randomString}, SetOptions(merge: true));
+    return randomString;
   }
 }
