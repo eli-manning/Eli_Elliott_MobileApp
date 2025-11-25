@@ -48,6 +48,7 @@ const String FS_KEY_HAS_FOLDED = 'has_folded';
 const String FS_KEY_TURNS_LEFT = "turns_left";
 const String FS_KEY_GAME_POT_AMOUNT = 'pot_amount';
 const String FS_KEY_BET_AMOUNT = 'bet_amount';
+const String FS_KEY_AVATAR_SEED = 'avatar_seed';
 
 const String FS_KEY_HIGHEST_BET_AMOUNT = 'highest_bet_amount';
 const String FS_KEY_AUTO_MUCK = 'auto_muck';

@@ -13,6 +13,7 @@
 import 'dart:io';
 
 // Flutter external package imports
+import 'package:csc322_starter_app/db_helpers/db_games.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
@@ -290,6 +291,7 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
     });
   }
 
+
   //////////////////////////////////////////////////////////////////////////
   // Primary Flutter method overriden which describes the layout
   // and bindings for this widget.
@@ -482,11 +484,21 @@ class _ScreenProfileSetupState extends ConsumerState<ScreenProfileSetup> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 0),
-                        child: ElevatedButton(
-                          onPressed: () {
-                            _trySubmit();
-                          },
-                          child: widget.isAuth ? const Text("Submit") : const Text("Update"),
+                        child: Column(
+                          children: [
+                            ElevatedButton(
+                              onPressed: () {
+                                _trySubmit();
+                              },
+                              child: widget.isAuth ? const Text("Submit") : const Text("Update"),
+                            ),
+                            ElevatedButton(
+                              onPressed: () {
+                                DbGames.randomizeAvatarSeed();
+                              },
+                              child: const Text("Randomize Icon"),
+                            ),
+                          ],
                         ),
                       ),
                       if (widget.isAuth)

@@ -1,4 +1,5 @@
 import 'package:csc322_starter_app/db_helpers/firestore_keys.dart';
+import 'package:csc322_starter_app/screens/general/game/widgets/avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
@@ -126,14 +127,15 @@ class _PlayerBadge extends StatelessWidget {
                 child: CircleAvatar(
                   radius: 16,
                   backgroundColor: color.withValues(alpha: 0.2),
-                  child: Text(
-                    initials,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: Avatar(userId: uid),
+                  // Text(
+                  //   initials,
+                  //   style: const TextStyle(
+                  //     fontWeight: FontWeight.bold,
+                  //     fontSize: 12,
+                  //     color: Colors.white,
+                  //   ),
+                  // ),
                 ),
               ),
               // Small role icon in top-right over the avatar
