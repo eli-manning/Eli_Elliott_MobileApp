@@ -40,7 +40,6 @@ class DbGames {
     double? smallBlind,
     double? bigBlind,
     bool allowRebuys = true,
-    String? notes,
   }) => _createGame(
     games: _games,
     profile: profile,
@@ -50,7 +49,6 @@ class DbGames {
     smallBlind: smallBlind,
     bigBlind: bigBlind,
     allowRebuys: allowRebuys,
-    notes: notes,
   );
 
   /// Marks a player inactive; closes the game if they were last to leave.

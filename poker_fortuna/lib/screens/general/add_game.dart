@@ -21,7 +21,6 @@ class _AddGameState extends ConsumerState<AddGame> {
   int? _maxPlayers;
   double? _smallBlind;
   double? _bigBlind;
-  String _notes = '';
 
   String? _validateRequiredText(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -104,7 +103,6 @@ class _AddGameState extends ConsumerState<AddGame> {
         smallBlind: _smallBlind,
         bigBlind: _bigBlind,
         allowRebuys: _allowRebuys,
-        notes: _notes.isEmpty ? null : _notes,
       );
 
       if (!mounted) return;
@@ -138,7 +136,7 @@ class _AddGameState extends ConsumerState<AddGame> {
                 TextFormField(
                   decoration: const InputDecoration(labelText: 'Game name'),
                   maxLength: 60,
-                  initialValue: 'Home Game',
+                  initialValue: 'Poker Game',
                   textCapitalization: TextCapitalization.words,
                   validator: _validateRequiredText,
                   onSaved: (value) => _gameName = value!.trim(),
@@ -162,7 +160,7 @@ class _AddGameState extends ConsumerState<AddGame> {
                     labelText: 'Maximum players',
                   ),
                   keyboardType: TextInputType.number,
-                  initialValue: '9',
+                  initialValue: '5',
                   validator: (value) =>
                       _validatePositiveNumber(value, minValue: 1),
                   onSaved: (value) => _maxPlayers = int.parse(value!.trim()),
@@ -215,14 +213,6 @@ class _AddGameState extends ConsumerState<AddGame> {
                   contentPadding: EdgeInsets.zero,
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
-                  decoration: const InputDecoration(
-                    labelText: 'Table notes (optional)',
-                  ),
-                  maxLines: 3,
-                  maxLength: 200,
-                  onSaved: (value) => _notes = value?.trim() ?? '',
-                ),
                 const SizedBox(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,

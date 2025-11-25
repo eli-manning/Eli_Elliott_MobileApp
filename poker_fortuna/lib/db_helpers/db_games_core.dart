@@ -6,9 +6,9 @@ Future<bool> _gameNameExists(
 ) async {
   final trimmed = name.trim();
   if (trimmed.isEmpty) return false;
-
   final snapshot = await games
       .where(FS_KEY_GAME_NAME, isEqualTo: trimmed)
+      .where(FS_KEY_STATUS, isEqualTo: 'active')
       .limit(1)
       .get();
   return snapshot.docs.isNotEmpty;
