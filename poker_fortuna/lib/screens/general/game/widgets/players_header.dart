@@ -35,7 +35,7 @@ class PlayersHeader extends StatelessWidget {
         children: [
           for (int i = 0; i < deduped.length; i++)
             _PlayerBadge(
-              data: deduped[i],
+              gameData: deduped[i],
               isCurrentTurn: i == (currentTurnIndex ?? -1),
             ),
         ],
@@ -56,9 +56,9 @@ class PlayersHeader extends StatelessWidget {
 }
 
 class _PlayerBadge extends StatelessWidget {
-  const _PlayerBadge({required this.data, this.isCurrentTurn = false});
+  const _PlayerBadge({required this.gameData, this.isCurrentTurn = false});
 
-  final Map<String, dynamic> data;
+  final Map<String, dynamic> gameData;
   final bool isCurrentTurn;
 
   @override
@@ -66,9 +66,10 @@ class _PlayerBadge extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    final name = ((data[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '').trim();
-    final uid = (data[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
-    final role = (data[FS_KEY_ROLE] as String?) ?? '';
+    final name = ((gameData[FS_KEY_PLAYER_DISPLAY_NAME] as String?) ?? '').trim();
+    final firstName = name.split(' ').first;
+    final uid = (gameData[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
+    final role = (gameData[FS_KEY_ROLE] as String?) ?? '';
     String roleInitials = role;
     switch (role) {
       case 'Dealer / Small Blind':
@@ -82,7 +83,7 @@ class _PlayerBadge extends StatelessWidget {
       default:
         break;
     }
-    final dynamic value = data[FS_KEY_BET_AMOUNT] ?? data[FS_KEY_CHIPS];
+    final dynamic value = gameData[FS_KEY_BET_AMOUNT] ?? gameData[FS_KEY_CHIPS];
     int? chips;
     if (value is num) {
       chips = value.toInt();
@@ -92,8 +93,8 @@ class _PlayerBadge extends StatelessWidget {
       chips = null;
     }
     //if player has folded, grey them out
-    final folded = data[FS_KEY_HAS_FOLDED] == true;
-    final displayName = name.isEmpty ? 'Player' : name;
+    final folded = gameData[FS_KEY_HAS_FOLDED] == true;
+    final displayName = name.isEmpty ? 'Player' : firstName;
     Color color;
     if (!folded) {
       color = _roleColor(role, scheme);
@@ -159,16 +160,16 @@ class _PlayerBadge extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Text(
-              //   displayName,
-              //   style: textTheme.bodyMedium?.copyWith(
-              //     fontWeight: FontWeight.w600,
-              //   ),
-              // ),
               Text(
-                role.isEmpty ? 'Active' : roleInitials,
-                style: textTheme.bodySmall,
+                displayName,
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              // Text(
+              //   role.isEmpty ? 'Active' : roleInitials,
+              //   style: textTheme.bodySmall,
+              // ),
               Row(
                 children: [
                   Text(
