@@ -1,5 +1,6 @@
 import 'package:csc322_starter_app/db_helpers/firestore_keys.dart';
 import 'package:csc322_starter_app/main.dart';
+import 'package:csc322_starter_app/models/card.dart';
 import 'package:csc322_starter_app/providers/available_cards.dart';
 import 'package:csc322_starter_app/providers/player_hand.dart';
 import 'package:csc322_starter_app/providers/table_cards.dart';
@@ -22,10 +23,21 @@ final actionInProgressProvider = StateProvider.autoDispose<bool>(
   (ref) => false,
 );
 
-class GameScreen extends ConsumerWidget {
+class GameScreen extends ConsumerStatefulWidget {
   const GameScreen({super.key, this.initialGameId});
 
   final String? initialGameId;
+
+  @override
+  ConsumerState<GameScreen> createState() => _GameScreenState();
+}
+
+class _GameScreenState extends ConsumerState<GameScreen> {
+  bool _showShowdownOverlay = true;
+  List<Map<String, dynamic>>? _cachedShowdownResults;
+  int? _cachedPot;
+  List<PokerCard>? _cachedTable;
+  Map<String, List<PokerCard>>? _cachedHands;
 
   void _openRaiseOverlay(
     BuildContext context,
@@ -60,9 +72,12 @@ class GameScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(gameControllerProvider(initialGameId));
-    final controller = ref.read(gameControllerProvider(initialGameId).notifier);
+  Widget build(BuildContext context) {
+    final ref = this.ref;
+    final state = ref.watch(gameControllerProvider(widget.initialGameId));
+    final controller = ref.read(
+      gameControllerProvider(widget.initialGameId).notifier,
+    );
     final actionInProgress = ref.watch(actionInProgressProvider);
 
     ref.watch(cardsProvider);
@@ -98,8 +113,35 @@ class GameScreen extends ConsumerWidget {
     final myBet = state.playerBets[uid] ?? (me[FS_KEY_BET_AMOUNT] as int?) ?? 0;
     final highestBet = state.currentBetAmount;
     final canCheck = myBet == highestBet;
-    final isShowdown = state.stage == GameStage.showdown;
+    final isShowdown =
+        state.stage == GameStage.showdown || state.stage == GameStage.pregame;
     final myChips = _parseChips(me[FS_KEY_CHIPS]);
+
+    if (state.showdownResults.isNotEmpty) {
+      _cachedShowdownResults = List<Map<String, dynamic>>.from(
+        state.showdownResults as List,
+      );
+      _cachedPot = state.potAmount;
+      _cachedTable = List<PokerCard>.from(table);
+      _cachedHands = state.currentRoundHands.map(
+        (key, value) => MapEntry(key, List<PokerCard>.from(value)),
+      );
+    }
+
+    final resultsToShow = state.showdownResults.isNotEmpty
+        ? state.showdownResults
+        : _cachedShowdownResults;
+    final potToShow = state.showdownResults.isNotEmpty
+        ? state.potAmount
+        : _cachedPot;
+    final tableToShow = state.showdownResults.isNotEmpty ? table : _cachedTable;
+    final handsToShow = state.showdownResults.isNotEmpty
+        ? state.currentRoundHands
+        : _cachedHands;
+
+    if (!isShowdown && !_showShowdownOverlay) {
+      _showShowdownOverlay = true;
+    }
 
     return PopScope(
       canPop: false,
@@ -220,7 +262,10 @@ class GameScreen extends ConsumerWidget {
                                     if (notifier.state) return;
                                     notifier.state = true;
                                     try {
-                                      await controller.call(context, profile.uid);
+                                      await controller.call(
+                                        context,
+                                        profile.uid,
+                                      );
                                     } finally {
                                       notifier.state = false;
                                     }
@@ -249,19 +294,6 @@ class GameScreen extends ConsumerWidget {
                             },
                             child: Text('Fold'),
                           ),
-                          // SizedBox(
-                          //   width: 80,
-                          //   child: TextField(
-                          //     controller: betController,
-                          //     keyboardType: TextInputType.number,
-                          //     decoration: const InputDecoration(
-                          //       labelText: 'Raise',
-                          //       border: OutlineInputBorder(),
-                          //       isDense: true,
-                          //     ),
-                          //   ),
-                          // ),
-                          // const SizedBox(width: 8),
                           ElevatedButton(
                             onPressed: () {
                               _openRaiseOverlay(
@@ -288,7 +320,10 @@ class GameScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            if (isShowdown && state.showdownResults.isNotEmpty) ...[
+            if (isShowdown &&
+                resultsToShow != null &&
+                resultsToShow.isNotEmpty &&
+                _showShowdownOverlay) ...[
               Positioned.fill(
                 child: ModalBarrier(
                   color: Colors.black.withValues(alpha: 0.64),
@@ -298,10 +333,22 @@ class GameScreen extends ConsumerWidget {
               Align(
                 alignment: Alignment.center,
                 child: ShowdownCard(
-                  results: state.showdownResults,
-                  potAmount: state.potAmount,
-                  tableCards: table,
-                  playerHands: state.currentRoundHands,
+                  results: resultsToShow,
+                  potAmount: potToShow ?? 0,
+                  tableCards: tableToShow ?? table,
+                  playerHands: handsToShow ?? state.currentRoundHands,
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white),
+                  onPressed: () {
+                    setState(() {
+                      _showShowdownOverlay = false;
+                    });
+                  },
                 ),
               ),
             ],

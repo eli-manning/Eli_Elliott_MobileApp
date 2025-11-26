@@ -247,11 +247,19 @@ class GameController extends StateNotifier<GameViewState> {
                 Navigator.of(ctx).pop(true);
               } else {
                 // Owner with multiple players must reassign first
-                Snackbar.show(
-                  SnackbarDisplayType.SB_WARNING,
-                  'Please assign a new owner before leaving the game or wait till pregame.',
-                  context,
-                );
+                if(state.stage != GameStage.pregame){
+                  Snackbar.show(
+                    SnackbarDisplayType.SB_WARNING,
+                    'You can only leave the game between rounds.',
+                    context,
+                  );
+                } else{
+                  Snackbar.show(
+                    SnackbarDisplayType.SB_WARNING,
+                    'Please assign a new owner before leaving the game.',
+                    context,
+                  );
+                }
                 Navigator.of(ctx).pop(false);
               }
             },
