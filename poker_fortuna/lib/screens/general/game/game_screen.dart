@@ -95,7 +95,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     .currentTurnIndex][FS_KEY_HAS_FOLDED]
                 as bool? ??
             false) &&
-        !actionInProgress;
+        !actionInProgress &&
+        state.stage != GameStage.showdown;
 
     final uid = profile.uid;
     final me = state.playersWithRoles.firstWhere(
@@ -215,7 +216,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     ),
                     Text('Pot amount: ${state.potAmount}'),
                     CardsSection(
-                      title: 'Table cards (${table.length}):',
                       cards: table,
                       faceDownLimit: state.revealedTableCards,
                     ),
@@ -327,7 +327,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               Positioned.fill(
                 child: ModalBarrier(
                   color: Colors.black.withValues(alpha: 0.64),
-                  dismissible: false,
+                  dismissible: isShowdown,
+                  onDismiss: () {
+                    setState(() {
+                      _showShowdownOverlay = false;
+                    });
+                  },
                 ),
               ),
               Align(

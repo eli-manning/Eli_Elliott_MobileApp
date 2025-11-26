@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 class CardsSection extends StatelessWidget {
   const CardsSection({
-    required this.title,
+    this.title = '',
     required this.cards,
     this.faceDownLimit,
     this.playerHand = false,
@@ -71,7 +71,8 @@ class CardsSection extends StatelessWidget {
         Widget buildCard(int index) {
           final faceDown = faceDownLimit != null && index >= faceDownLimit!;
           return Padding(
-            padding: EdgeInsets.all(itemSpacing / 2),
+
+            padding: EdgeInsets.symmetric(horizontal: itemSpacing / 2),
             child: SizedBox(
               height: cardH,
               width: cardH * cardAspect,
@@ -134,6 +135,7 @@ class CardsSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (title.isNotEmpty)
             SizedBox(
               height: titleHeight,
               child: Align(

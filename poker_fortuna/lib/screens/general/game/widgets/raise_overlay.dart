@@ -195,9 +195,6 @@ class _RaiseOverlayState extends State<RaiseOverlay> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ------------------------------------------------------------
-              // Header / context
-              // ------------------------------------------------------------
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -211,22 +208,31 @@ class _RaiseOverlayState extends State<RaiseOverlay> {
                       'Choose your raise',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'You have ${widget.myChips} chips behind. '
-                      'Use the slider or quick buttons to adjust your total bet.',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        _InfoPill(label: 'Your Stack', value: widget.myChips),
+                        Expanded(
+                          flex: 1,
+                          child: _InfoPill(
+                            label: 'Your Stack',
+                            value: widget.myChips,
+                          ),
+                        ),
                         const SizedBox(width: 8),
-                        _InfoPill(label: 'Needed To Call', value: _callAmount),
+                        Expanded(
+                          flex: 1,
+                          child: _InfoPill(
+                            label: 'To Call',
+                            value: _callAmount,
+                          ),
+                        ),
                         const SizedBox(width: 8),
-                        _InfoPill(
-                          label: 'Current Pot',
-                          value: widget.potAmount,
+                        Expanded(
+                          flex: 1,
+                          child: _InfoPill(
+                            label: 'Current Pot',
+                            value: widget.potAmount,
+                          ),
                         ),
                       ],
                     ),
@@ -234,10 +240,6 @@ class _RaiseOverlayState extends State<RaiseOverlay> {
                 ),
               ),
               const SizedBox(height: 16),
-
-              // ------------------------------------------------------------
-              // Slider for total bet
-              // ------------------------------------------------------------
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -274,37 +276,34 @@ class _RaiseOverlayState extends State<RaiseOverlay> {
                 ],
               ),
               const SizedBox(height: 12),
-
-              // ------------------------------------------------------------
-              // Quick actions
-              // ------------------------------------------------------------
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
                   ActionChip(
+                    padding: EdgeInsets.symmetric(vertical: 4, horizontal: 4),
                     label: const Text('Min raise'),
                     onPressed: _setMinRaise,
                   ),
                   for (final inc in increments)
                     ActionChip(
+                      padding: EdgeInsets.symmetric(vertical: 4, horizontal: 4),
                       label: Text('+ $inc'),
                       onPressed: () => _applyQuickRaise(inc),
                     ),
-                  FilledButton.tonalIcon(
-                    onPressed: _maxTotalBet > widget.currentBet
-                        ? _setAllIn
-                        : null,
-                    icon: const Icon(Icons.flash_on),
-                    label: Text('All in (${_maxTotalBet - widget.myBet})'),
+                  Center(
+                    child: FilledButton.tonalIcon(
+                      onPressed: _maxTotalBet > widget.currentBet
+                          ? _setAllIn
+                          : null,
+                      icon: const Icon(Icons.flash_on),
+                      label: Text('All in (${_maxTotalBet - widget.myBet})'),
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
 
-              // ------------------------------------------------------------
-              // Direct numeric input
-              // ------------------------------------------------------------
               TextField(
                 controller: _amountController,
                 keyboardType: TextInputType.number,
@@ -323,8 +322,6 @@ class _RaiseOverlayState extends State<RaiseOverlay> {
                     });
                     return;
                   }
-
-                  // User types the *raise* amount; convert to total bet.
                   _updateTotalBet(widget.currentBet + parsed);
                 },
                 decoration: InputDecoration(
@@ -336,9 +333,6 @@ class _RaiseOverlayState extends State<RaiseOverlay> {
               ),
               const SizedBox(height: 16),
 
-              // ------------------------------------------------------------
-              // Actions
-              // ------------------------------------------------------------
               Row(
                 children: [
                   Expanded(
@@ -383,27 +377,41 @@ class _InfoPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceTint.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: colorScheme.outlineVariant),
+    return Container(
+      width: double.infinity,
+      height: 75,
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+      decoration: BoxDecoration(
+        color: colorScheme.surface.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: colorScheme.primary.withOpacity(0.4),
+          width: 1.5,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: Theme.of(context).textTheme.labelSmall),
-            const SizedBox(height: 4),
-            Text(
-              '$value',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              letterSpacing: 0.5,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '$value',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+              height: 1.0,
+            ),
+          ),
+        ],
       ),
     );
   }
