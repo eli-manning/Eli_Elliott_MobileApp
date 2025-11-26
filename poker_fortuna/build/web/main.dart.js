@@ -55880,9 +55880,8 @@ if(k){j=l.h(0,n.a.a)
 j=A.fH(j==null?null:j.h(0,"chips"))
 j=j==null?null:B.d.bH(j)
 i=j==null?0:j}else i=0
-if(k){j=l.h(0,n.a.a)
-h=!J.c(j==null?null:j.h(0,"player_active"),!1)}else h=!1
-s=m>0&&!h?4:6
+h=!k
+s=m>0&&h?4:6
 break
 case 4:j=p.c
 s=7
