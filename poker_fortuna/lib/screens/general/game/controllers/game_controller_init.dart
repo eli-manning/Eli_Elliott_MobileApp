@@ -25,12 +25,23 @@ Future<void> attachGameListener(
     final data = snapshot.data();
     if (data == null) return;
 
+    final allowRebuys =
+        (data[FS_KEY_GAME_ALLOW_REBUYS] as bool?) ?? controller.viewState.allowRebuys;
+
     final ownerId =
         (data[FS_KEY_OWNER] as String?) ??
         (data[FS_KEY_CREATED_BY] as String?);
     if (ownerId != null && controller.viewState.gameOwnerId != ownerId) {
       controller.setViewState(
-        controller.viewState.copyWith(gameOwnerId: () => ownerId),
+        controller.viewState.copyWith(
+          gameOwnerId: () => ownerId,
+          allowRebuys: allowRebuys,
+        ),
+      );
+    }
+    if (controller.viewState.allowRebuys != allowRebuys) {
+      controller.setViewState(
+        controller.viewState.copyWith(allowRebuys: allowRebuys),
       );
     }
 
@@ -42,6 +53,36 @@ Future<void> attachGameListener(
       data[FS_KEY_PLAYERS],
       minBuyIn,
     );
+    // If the current owner has no chips, hand ownership to the first player with chips.
+    if (ownerId != null) {
+      final ownerEntry = activePlayers.firstWhere(
+        (p) => p[FS_KEY_PLAYER_USER_ID] == ownerId,
+        orElse: () => {},
+      );
+      final ownerChips = parseToInt(ownerEntry[FS_KEY_CHIPS], fallback: 0);
+      if (ownerChips <= 0) {
+        final replacement = activePlayers.firstWhere(
+          (p) =>
+              p[FS_KEY_PLAYER_USER_ID] != ownerId &&
+              parseToInt(p[FS_KEY_CHIPS], fallback: 0) > 0,
+          orElse: () => {},
+        );
+        final newOwnerId =
+            (replacement[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
+        if (newOwnerId.isNotEmpty && newOwnerId != ownerId) {
+          FirebaseFirestore.instance
+              .collection(FS_COL_GAMES)
+              .doc(docRef.id)
+              .update({
+            FS_KEY_OWNER: newOwnerId,
+            FS_KEY_CREATED_BY: newOwnerId,
+          });
+          controller.setViewState(
+            controller.viewState.copyWith(gameOwnerId: () => newOwnerId),
+          );
+        }
+      }
+    }
     final lobbyPlayers = activePlayers.isEmpty
         ? [
             {
@@ -288,6 +329,11 @@ List<Map<String, dynamic>> _playersWithRoles(
       player[FS_KEY_CHIPS],
       fallback: 0,
     );
+    if (player[FS_KEY_PLAYER_ACTIVE] == false ||
+        parseToInt(player[FS_KEY_CHIPS], fallback: 0) <= 0) {
+      player[FS_KEY_ROLE] = '';
+      continue; // spectating / busted: no role assigned
+    }
   }
 
   for (var i = 0; i < players.length; i++) {

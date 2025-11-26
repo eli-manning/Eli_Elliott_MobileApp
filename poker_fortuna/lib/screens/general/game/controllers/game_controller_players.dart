@@ -107,7 +107,6 @@ void _maybeAddActivePlayer({
   required int minBuyIn,
   required List<Map<String, dynamic>> target,
 }) {
-  if (entry[FS_KEY_PLAYER_ACTIVE] == false) return;
   final uid = (entry[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
   if (uid.isEmpty) return;
 
@@ -117,6 +116,7 @@ void _maybeAddActivePlayer({
     FS_KEY_PLAYER_DISPLAY_NAME:
         entry[FS_KEY_PLAYER_DISPLAY_NAME] ?? '',
     FS_KEY_CHIPS: chips,
+    FS_KEY_PLAYER_ACTIVE: entry[FS_KEY_PLAYER_ACTIVE] != false,
   });
 }
 

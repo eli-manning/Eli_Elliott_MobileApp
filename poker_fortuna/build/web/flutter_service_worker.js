@@ -3,11 +3,11 @@ const MANIFEST = 'flutter-app-manifest';
 const TEMP = 'flutter-temp-cache';
 const CACHE_NAME = 'flutter-app-cache';
 
-const RESOURCES = {"flutter_bootstrap.js": "b1be5369a57e6e6b4b535cc0a1869fa8",
+const RESOURCES = {"flutter_bootstrap.js": "ffcff7cfe8cb4cae92e4c1a1df9363a7",
 "version.json": "74bdc4630cb9a48581d03e658eb89db3",
 "index.html": "cbce852ca9725b1a60a4282fbb13a80f",
 "/": "cbce852ca9725b1a60a4282fbb13a80f",
-"main.dart.js": "98ecc8c35cfeb295702716d3104635a7",
+"main.dart.js": "b26275e4c55ca568238b167a9a2e9731",
 "flutter.js": "24bc71911b75b5f8135c949e27a2984e",
 "favicon.png": "5dcef449791fa27946b3d35ad8803796",
 "icons/Icon-192.png": "ac9a721a12bbc803b44f645561ecb1e1",
@@ -29,7 +29,7 @@ const RESOURCES = {"flutter_bootstrap.js": "b1be5369a57e6e6b4b535cc0a1869fa8",
 "assets/shaders/ink_sparkle.frag": "ecc85a2e95f5e9f53123dcaf8cb9b6ce",
 "assets/shaders/stretch_effect.frag": "40d68efbbf360632f614c731219e95f0",
 "assets/AssetManifest.bin": "2e7e470abff5027b015f143cfec1f913",
-"assets/fonts/MaterialIcons-Regular.otf": "1a56d95c7776f0f927d296829e83e15b",
+"assets/fonts/MaterialIcons-Regular.otf": "0b3f0ccba4dc0f8eb605bd241be5c134",
 "assets/assets/light_mode_map_style.json": "d751713988987e9331980363e24189ce",
 "assets/assets/dark_mode_map_style.json": "ead04b4ee37c59a7018d29f129b2886f",
 "assets/animations/csc322_loading.json": "8f603eeca94b12957e7c2832f5eede59",

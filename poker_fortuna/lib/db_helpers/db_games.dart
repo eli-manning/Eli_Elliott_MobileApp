@@ -64,6 +64,12 @@ class DbGames {
   }) =>
       _addPlayerToGame(games: _games, db: _db, gameId: gameId, player: player);
 
+static Future<void> buyPlayerBackIn({
+    required String gameId,
+    required ProviderUserProfile player,
+  }) =>
+      _buyPlayerBackIn(games: _games, db: _db, gameId: gameId, player: player);
+
   /// Updates core game-level settings.
   static Future<void> updateGameSettings({
     required String gameId,

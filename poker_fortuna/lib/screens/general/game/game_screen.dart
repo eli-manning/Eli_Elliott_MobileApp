@@ -34,6 +34,7 @@ class GameScreen extends ConsumerStatefulWidget {
 
 class _GameScreenState extends ConsumerState<GameScreen> {
   bool _showShowdownOverlay = true;
+  bool _spectate = false;
   List<Map<String, dynamic>>? _cachedShowdownResults;
   int? _cachedPot;
   List<PokerCard>? _cachedTable;
@@ -103,12 +104,24 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       (p) => p[FS_KEY_PLAYER_USER_ID] == uid,
       orElse: () => {},
     );
+    final currentRoundMe = state.currentRoundPlayersMeta.firstWhere(
+      (p) => p[FS_KEY_PLAYER_USER_ID] == uid,
+      orElse: () => {},
+    );
     final role = me[FS_KEY_ROLE] ?? 'Player';
+    final playerPool = state.playersWithRoles.isNotEmpty
+        ? state.playersWithRoles
+        : state.currentRoundPlayersMeta;
+    final activePlayerCount = playerPool.where((player) {
+      if (player[FS_KEY_PLAYER_ACTIVE] == false) return false;
+      return _parseChips(player[FS_KEY_CHIPS]) > 0;
+    }).length;
     final showPlayButton =
         (role == 'Dealer' ||
             role == 'Dealer / Small Blind' ||
             state.gameOwnerId == profile.uid) &&
-        state.stage == GameStage.pregame;
+        state.stage == GameStage.pregame &&
+        activePlayerCount > 1;
     final stageDisplay = gameStageToDisplay(state.stage);
 
     final myBet = state.playerBets[uid] ?? (me[FS_KEY_BET_AMOUNT] as int?) ?? 0;
@@ -116,7 +129,15 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final canCheck = myBet == highestBet;
     final isShowdown =
         state.stage == GameStage.showdown || state.stage == GameStage.pregame;
-    final myChips = _parseChips(me[FS_KEY_CHIPS]);
+    dynamic chipSource;
+    if (me.isNotEmpty) {
+      chipSource = me[FS_KEY_CHIPS];
+    } else if (currentRoundMe.isNotEmpty) {
+      chipSource = currentRoundMe[FS_KEY_CHIPS];
+    } else {
+      chipSource = profile.chips;
+    }
+    final myChips = _parseChips(chipSource);
 
     if (state.showdownResults.isNotEmpty) {
       _cachedShowdownResults = List<Map<String, dynamic>>.from(
@@ -128,6 +149,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         (key, value) => MapEntry(key, List<PokerCard>.from(value)),
       );
     }
+    //total chips for current player pulled from the outer game state not the round state
+    final totalChips = myChips;
 
     final resultsToShow = state.showdownResults.isNotEmpty
         ? state.showdownResults
@@ -192,6 +215,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           ),
           title: Text(stageDisplay),
           actions: [
+            if (totalChips == 0 && state.stage == GameStage.pregame)
+              IconButton(
+                onPressed: () async {
+                  setState(() {
+                    _spectate = false;
+                  });
+                },
+                icon: const Icon(Icons.add_circle_outline),
+                tooltip: 'Buy Back In',
+              ),
             if (state.gameOwnerId == profile.uid)
               IconButton(
                 onPressed: () => controller.editGame(context),
@@ -354,6 +387,130 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       _showShowdownOverlay = false;
                     });
                   },
+                ),
+              ),
+            ],
+            // if you're out of chips give an option to buy back in or leave
+            if (
+                totalChips == 0 &&
+                state.stage == GameStage.pregame &&
+                !_spectate) ...[
+              Positioned.fill(
+                child: ModalBarrier(
+                  color: Colors.black.withValues(alpha: 0.64),
+                  dismissible: false,
+                ),
+              ),
+              Align(
+                alignment: Alignment.center,
+                child: Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20.0),
+                  ),
+                  color: Theme.of(context).colorScheme.surface,
+                  elevation: 10,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          'You are out of chips!',
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                        ),
+
+                        const SizedBox(height: 16),
+                        //if allow rebuys is true
+                        if (state.allowRebuys)...[
+                        TextButton.icon(
+                          onPressed: () async {
+                            final gameId =
+                                state.activeGameId ?? widget.initialGameId;
+                            if (gameId != null) {
+                              await controller.buyBackIn(gameId, profile);
+                            }
+                          },
+                          icon: Icon(
+                            Icons.add_circle_outline,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          label: Text(
+                            'Buy Back In',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                          ),
+                        ),
+                        ],
+                        TextButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _spectate = true;
+                            });
+                          },
+                          icon: Icon(
+                            Icons.remove_red_eye_outlined,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                          label: Text(
+                            'Spectate',
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () async {
+                            final ok = await controller.confirmExit(context);
+                            if (!ok) return;
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go(HomeScreen.routeName);
+                            }
+                          },
+                          icon: Icon(
+                            Icons.logout,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          label: Text(
+                            'Leave Game',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],

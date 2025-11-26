@@ -48,7 +48,8 @@ class PlayersHeader extends StatelessWidget {
     final seen = <String>{};
     for (final player in input) {
       final uid = (player[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
-      if (uid.isEmpty || !seen.add(uid)) continue;
+      final isActive = player[FS_KEY_PLAYER_ACTIVE] != false;
+      if (uid.isEmpty || !seen.add(uid) || !isActive) continue;
       deduped.add(Map<String, dynamic>.from(player));
     }
     return deduped;
@@ -70,19 +71,6 @@ class _PlayerBadge extends StatelessWidget {
     final firstName = name.split(' ').first;
     final uid = (gameData[FS_KEY_PLAYER_USER_ID] as String?) ?? '';
     final role = (gameData[FS_KEY_ROLE] as String?) ?? '';
-    String roleInitials = role;
-    switch (role) {
-      case 'Dealer / Small Blind':
-        roleInitials = 'D/SB';
-      case 'Dealer':
-        roleInitials = 'D';
-      case 'Small Blind':
-        roleInitials = 'SB';
-      case 'Big Blind':
-        roleInitials = 'BB';
-      default:
-        break;
-    }
     final dynamic value = gameData[FS_KEY_BET_AMOUNT] ?? gameData[FS_KEY_CHIPS];
     int? chips;
     if (value is num) {
@@ -101,8 +89,6 @@ class _PlayerBadge extends StatelessWidget {
     } else {
       color = Colors.grey;
     }
-    final initials = _initials(displayName, uid);
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
@@ -147,7 +133,7 @@ class _PlayerBadge extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.7),
+                      color: Colors.black.withValues(alpha: 0.7),
                       shape: BoxShape.circle,
                     ),
                     child: FaIcon(_roleIcon(role), size: 11, color: color),
@@ -223,21 +209,4 @@ class _PlayerBadge extends StatelessWidget {
     }
   }
 
-  String _initials(String name, String uid) {
-    final trimmed = name.trim();
-    if (trimmed.isNotEmpty) {
-      final parts = trimmed.split(RegExp(r'\s+'));
-      if (parts.length == 1) {
-        final chunk = parts.first;
-        final len = chunk.length > 2 ? 2 : chunk.length;
-        return chunk.substring(0, len).toUpperCase();
-      }
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    if (uid.isNotEmpty) {
-      final len = uid.length > 2 ? 2 : uid.length;
-      return uid.substring(0, len).toUpperCase();
-    }
-    return '--';
-  }
 }

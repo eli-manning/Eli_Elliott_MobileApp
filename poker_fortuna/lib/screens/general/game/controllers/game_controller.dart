@@ -225,8 +225,11 @@ class GameController extends StateNotifier<GameViewState> {
       profile: profile,
       context: context,
     );
-    final canLeave =
-        (!isOwner || players.length <= 1) && state.stage == GameStage.pregame;
+    final activePlayers = players
+        .where((p) => p[FS_KEY_PLAYER_ACTIVE] != false)
+        .toList();
+    final canLeave = (!isOwner || activePlayers.length <= 1) &&
+        state.stage == GameStage.pregame;
 
     // Ask the user
     final result = await showDialog<bool>(
@@ -400,5 +403,8 @@ class GameController extends StateNotifier<GameViewState> {
   Future<void> call(BuildContext context, String playerId) async {
     await handleCall(this, playerId);
     await advanceTurn(this, context);
+  }
+  Future<void> buyBackIn(String gameId, ProviderUserProfile player) async {
+    await DbGames.buyPlayerBackIn(gameId: gameId, player: player);
   }
 }
