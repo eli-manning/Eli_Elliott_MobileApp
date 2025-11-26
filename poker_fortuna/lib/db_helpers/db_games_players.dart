@@ -215,21 +215,19 @@ Future<void> _addPlayerToGame({
     final existingPlayers = _normalizePlayers(data[FS_KEY_PLAYERS]);
     final hasExisting = existingPlayers.containsKey(player.uid);
 
-    // Check player's existing status in the game array
+    // Get the player's chip count currently recorded in the game (0 if new)
     final existingPlayerChipsInGame = hasExisting
         ? (existingPlayers[player.uid]?[FS_KEY_CHIPS] as num?)?.toInt() ?? 0
         : 0;
 
-    final bool isCurrentlyActive =
-        hasExisting &&
-        (existingPlayers[player.uid]?[FS_KEY_PLAYER_ACTIVE] != false);
-
-    // Collect buy-in ONLY if they are not already active AND they are either new or re-buying
-    final bool shouldCollectBuyIn = minBuyIn > 0 && !isCurrentlyActive;
+    // A player should ONLY buy in if they are brand new to the game document.
+    final bool isNewPlayer = !hasExisting;
+    final bool shouldCollectBuyIn = minBuyIn > 0 && isNewPlayer;
 
     int chipsToReceive = 0;
 
     if (shouldCollectBuyIn) {
+      // Logic for BRAND NEW PLAYER who must buy in
       final userSnap = await tx.get(userRef);
       if (userSnap.exists) {
         final userData = userSnap.data() ?? {};
@@ -247,11 +245,12 @@ Future<void> _addPlayerToGame({
         }
       }
     } else if (hasExisting) {
-      // Player is re-entering but NOT buying in (e.g., they were inactive but still had chips, or they had 0 and shouldn't get more).
+      // Logic for EXISTING PLAYER (inactive or active)
+      // They keep the stack they had, even if it is 0.
       chipsToReceive = existingPlayerChipsInGame;
     } else {
-      // New player with 0 buy-in required (minBuyIn == 0)
-      chipsToReceive = minBuyIn;
+      // Logic for new player when minBuyIn == 0
+      chipsToReceive = minBuyIn; // This will be 0
     }
 
     final updatedPlayer = hasExisting
@@ -261,7 +260,7 @@ Future<void> _addPlayerToGame({
     updatedPlayer[FS_KEY_PLAYER_DISPLAY_NAME] = player.wholeName;
     updatedPlayer[FS_KEY_PLAYER_ACTIVE] = true;
 
-    // Assign chips based on the logic above
+    // Assign chips based on the determined amount (retains existing stack if hasExisting=true)
     updatedPlayer[FS_KEY_CHIPS] = chipsToReceive;
 
     existingPlayers[player.uid] = updatedPlayer;
