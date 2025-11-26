@@ -118,7 +118,8 @@ Future<void> handleBet(
     final players = state.currentRoundPlayersMeta;
     final int activePlayers = players.where((player) {
       final hasFolded = player[FS_KEY_HAS_FOLDED];
-      return !(hasFolded == true || hasFolded == 'true');
+      final chips = parseToInt(player[FS_KEY_CHIPS], fallback: 0);
+      return !(hasFolded == true || hasFolded == 'true' || chips <= 0);
     }).length;
     turnsLeft = activePlayers;
   }

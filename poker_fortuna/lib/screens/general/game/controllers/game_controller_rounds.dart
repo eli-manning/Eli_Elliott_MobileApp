@@ -152,14 +152,11 @@ Future<void> persistRound({
       controller: controller,
       playerCount: payload.players.length,
     );
-    final players = await fetchActivePlayers(
-      controller: controller,
-      profile: profile,
-    );
     final startIndex = _nextActiveIndex(payload.meta, roleInfo.smallBlindIndex);
     final activeTurnCount = payload.players.where((p) {
       final f = p[FS_KEY_HAS_FOLDED];
-      return !(f == true || f == 'true');
+      final chips = parseToInt(p[FS_KEY_CHIPS], fallback: 0);
+      return !(f == true || f == 'true' || chips <= 0);
     }).length;
 
     final stageString = gameStageToKey(controller.viewState.stage);
@@ -300,7 +297,10 @@ Future<void> advanceTurn(
 
   final activePlayers = players.where((player) {
     final hasFolded = player[FS_KEY_HAS_FOLDED];
-    return !(hasFolded == true || hasFolded == 'true');
+    // if theyre all in (out of chips), skip them as well
+    return !(hasFolded == true ||
+        hasFolded == 'true' ||
+        (parseToInt(player[FS_KEY_CHIPS], fallback: 0) <= 0));
   }).length;
   if (activePlayers <= 1) {
     controller.setViewState(
@@ -321,7 +321,11 @@ Future<void> advanceTurn(
   while (steps < players.length) {
     candidate = (candidate + 1) % players.length;
     final f = players[candidate][FS_KEY_HAS_FOLDED];
-    if (!(f == true || f == 'true')) break;
+    //skip if theyre out of chips as well
+    if (!(f == true ||
+        f == 'true' ||
+        (parseToInt(players[candidate][FS_KEY_CHIPS]) <= 0)))
+      break;
     steps++;
   }
 
@@ -359,7 +363,8 @@ int _nextActiveIndex(List<Map<String, dynamic>> players, int startIndex) {
   for (var i = 0; i < players.length; i++) {
     final f = players[idx][FS_KEY_HAS_FOLDED];
     final isFolded = f == true || f == 'true';
-    if (!isFolded) return idx;
+    final chips = parseToInt(players[idx][FS_KEY_CHIPS], fallback: 0);
+    if (!isFolded && chips > 0) return idx;
     idx = (idx + 1) % players.length;
   }
   return -1;
