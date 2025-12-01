@@ -1,19 +1,10 @@
 # -----------------------------------------------------------------------
 # Filename: pubspec.yaml
-# Original Author: Dan Grissom
-# Creation Date: 5/18/2024
-# Copyright: (c) 2024 CSC322
+# Author: Eli Manning
 # Description: This file specifies the dependencies of Mobile Innovation
 #              Concierge.
-# -----------------------------------------------------------------------
-#            ____      _      _   __  __   _       _
-#           / ___|    / \    (_) |  \/  | | |     | |
-#          | |       / _ \   | | | |\/| | | |     | |
-#          | |___   / ___ \  | | | |  | | | |___  | |___
-#           \____| /_/   \_\ |_| |_|  |_| |_____| |_____|
-# -----------------------------------------------------------------------
-name: csc322_starter_app
-description: "CSC 322 Starter App"
+name: poker_fortuna
+description: "Poker Fortuna"
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
 version: 1.0.1+1
 
@@ -60,15 +51,28 @@ dependency_overrides:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.13.1
 
 # -----------------------------------------------------------------------
 # Icon Displayed in OS
 # -----------------------------------------------------------------------
 flutter_launcher_icons:
-  image_path_android: "images/logo.png"
-  image_path_ios: "images/logo.png"
   android: true
   ios: true
+  web:
+    generate: true
+    image_path: "images/logo.png"
+  windows:
+    generate: true
+    image_path: "images/logo.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "images/logo.png"
+  image_path_android: "images/logo.png"
+  image_path_ios: "images/logo.png"
+  image_path_macos: "images/logo.png"
+  image_path_windows: "images/logo.png"
   remove_alpha_ios: true
   # riverpod_generator: ^2.4.2
   # riverpod_lint: ^2.3.12
@@ -85,3 +89,4 @@ flutter:
     - images/
     - animations/
     - assets/
+ 

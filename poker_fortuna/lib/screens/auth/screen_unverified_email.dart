@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: screen_unverified_email.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/21/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file contains the screen that checks that the user
 //              has verified their email address.
 

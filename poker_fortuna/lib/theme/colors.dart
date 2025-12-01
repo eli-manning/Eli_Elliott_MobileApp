@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: colors.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/18/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file contains all of the custom colors used in the
 //              MIC app.
 

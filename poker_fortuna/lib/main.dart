@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: main.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/18/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file is the main entry point for the app and
 //              initializes the app and the router.
 
@@ -12,7 +12,7 @@
 // Dart imports
 
 // Flutter external package imports
-import 'package:csc322_starter_app/screens/general/game/game_screen.dart';
+import 'package:poker_fortuna/screens/general/game/game_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/legacy.dart';

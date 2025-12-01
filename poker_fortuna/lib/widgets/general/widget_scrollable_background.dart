@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: scrollable_background.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/21/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file specifies a widget which provides a scrollable
 //              background image for a screen.
 

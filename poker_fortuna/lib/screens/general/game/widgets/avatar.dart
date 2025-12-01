@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:csc322_starter_app/db_helpers/db_games.dart';
+import 'package:poker_fortuna/db_helpers/db_games.dart';
 
 class Avatar extends StatelessWidget {
   const Avatar({required this.userId, super.key});

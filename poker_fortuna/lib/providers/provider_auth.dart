@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: provider_auth.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/21/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file checks contains the provider class which manages
 //              the authentication state of the user.
 

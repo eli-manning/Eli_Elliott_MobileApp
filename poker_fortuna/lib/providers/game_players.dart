@@ -1,4 +1,4 @@
-import 'package:csc322_starter_app/providers/provider_user_profile.dart';
+import 'package:poker_fortuna/providers/provider_user_profile.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 class GamePlayers extends StateNotifier<List<ProviderUserProfile>> {

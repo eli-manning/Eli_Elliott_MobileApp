@@ -1,5 +1,5 @@
-import 'package:csc322_starter_app/models/card.dart';
-import 'package:csc322_starter_app/screens/general/game/widgets/widget_poker_card.dart';
+import 'package:poker_fortuna/models/card.dart';
+import 'package:poker_fortuna/screens/general/game/widgets/widget_poker_card.dart';
 import 'package:flutter/material.dart';
 
 class CardsSection extends StatelessWidget {

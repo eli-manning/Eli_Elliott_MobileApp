@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: theme.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/21/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file contains the themes for the app.
 
 //////////////////////////////////////////////////////////////////////////
@@ -11,7 +11,7 @@
 
 // Flutter external package imports
 import 'package:flutter/material.dart';
-import 'package:csc322_starter_app/theme/colors.dart';
+import 'package:poker_fortuna/theme/colors.dart';
 
 //////////////////////////////////////////////////////////////////////////
 // LIGHT-MODE THEME

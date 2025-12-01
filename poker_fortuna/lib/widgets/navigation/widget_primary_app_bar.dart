@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: screen_home.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 10/31/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file contains the primary app bar.
 
 //////////////////////////////////////////////////////////////////////////
@@ -11,7 +11,7 @@
 // Flutter imports
 
 // Flutter external package imports
-import 'package:csc322_starter_app/screens/settings/screen_settings.dart';
+import 'package:poker_fortuna/screens/settings/screen_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';

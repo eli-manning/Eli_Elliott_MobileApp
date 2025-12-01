@@ -2,7 +2,7 @@
 // Filename: screen_settings.dart
 // Original Author: Wyatt Bodle
 // Creation Date: 6/06/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file contains the screen for optional settings.
 // -----------------------------------------------------------------------
 
@@ -11,13 +11,13 @@
 //////////////////////////////////////////////////////////////////////////
 
 // Flutter external package imports
-import 'package:csc322_starter_app/db_helpers/db_games.dart';
-import 'package:csc322_starter_app/main.dart';
+import 'package:poker_fortuna/db_helpers/db_games.dart';
+import 'package:poker_fortuna/main.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:csc322_starter_app/widgets/navigation/widget_primary_app_bar.dart';
+import 'package:poker_fortuna/widgets/navigation/widget_primary_app_bar.dart';
 
 // App relative file imports
 import '../../providers/provider_user_profile.dart';

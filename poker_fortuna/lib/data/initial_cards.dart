@@ -1,4 +1,4 @@
-import 'package:csc322_starter_app/models/card.dart';
+import 'package:poker_fortuna/models/card.dart';
 
 final startingCards = [
   // Hearts

@@ -1,4 +1,4 @@
-import 'package:csc322_starter_app/models/card.dart';
+import 'package:poker_fortuna/models/card.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 class PlayerHand extends StateNotifier<List<PokerCard>> {

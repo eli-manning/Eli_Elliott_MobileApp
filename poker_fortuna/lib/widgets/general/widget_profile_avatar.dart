@@ -1,9 +1,9 @@
 // Flutter imports
 // -----------------------------------------------------------------------
 // Filename: widget_profile_avatar.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/29/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file contains code for a profile avatar widget that
 //              displays a user's profile image or initials.
 

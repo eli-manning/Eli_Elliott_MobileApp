@@ -9,7 +9,7 @@
 // Imports
 //////////////////////////////////////////////////////////////////////////
 // Flutter external package imports
-import 'package:csc322_starter_app/main.dart';
+import 'package:poker_fortuna/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';

@@ -1,6 +1,6 @@
-import 'package:csc322_starter_app/models/card.dart';
+import 'package:poker_fortuna/models/card.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:csc322_starter_app/data/initial_cards.dart';
+import 'package:poker_fortuna/data/initial_cards.dart';
 
 class AvailableCards extends StateNotifier<List<PokerCard>> {
   AvailableCards() : super(startingCards);

@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: popup_dialogue.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/21/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file contains a wrapper around the Flutter alert
 //              dialogue library to display messages to the user.
 

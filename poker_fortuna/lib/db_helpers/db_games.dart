@@ -9,7 +9,7 @@
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:csc322_starter_app/providers/provider_user_profile.dart';
+import 'package:poker_fortuna/providers/provider_user_profile.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firestore_keys.dart';

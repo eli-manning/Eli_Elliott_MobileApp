@@ -1,4 +1,4 @@
-package com.example.csc322_starter_app
+package com.example.poker_fortuna
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: user_profile.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/22/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file contains the model for the user profile
 
 //////////////////////////////////////////////////////////////////////////

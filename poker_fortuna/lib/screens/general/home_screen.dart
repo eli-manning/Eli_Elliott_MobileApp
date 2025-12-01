@@ -4,13 +4,13 @@
 // -----------------------------------------------------------------------
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:csc322_starter_app/db_helpers/db_games.dart';
-import 'package:csc322_starter_app/db_helpers/firestore_keys.dart';
-import 'package:csc322_starter_app/main.dart';
-import 'package:csc322_starter_app/providers/game_players.dart';
-import 'package:csc322_starter_app/providers/player_hand.dart';
-import 'package:csc322_starter_app/providers/provider_user_profile.dart';
-import 'package:csc322_starter_app/screens/general/add_game.dart';
+import 'package:poker_fortuna/db_helpers/db_games.dart';
+import 'package:poker_fortuna/db_helpers/firestore_keys.dart';
+import 'package:poker_fortuna/main.dart';
+import 'package:poker_fortuna/providers/game_players.dart';
+import 'package:poker_fortuna/providers/player_hand.dart';
+import 'package:poker_fortuna/providers/provider_user_profile.dart';
+import 'package:poker_fortuna/screens/general/add_game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';

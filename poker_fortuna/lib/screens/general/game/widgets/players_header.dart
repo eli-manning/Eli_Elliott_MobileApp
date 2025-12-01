@@ -1,5 +1,5 @@
-import 'package:csc322_starter_app/db_helpers/firestore_keys.dart';
-import 'package:csc322_starter_app/screens/general/game/widgets/avatar.dart';
+import 'package:poker_fortuna/db_helpers/firestore_keys.dart';
+import 'package:poker_fortuna/screens/general/game/widgets/avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 

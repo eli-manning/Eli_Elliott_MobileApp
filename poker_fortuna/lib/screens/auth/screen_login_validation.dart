@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: screen_login_validation.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 5/21/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file checks the users authentication status and
 //              ensures they progress along the proper screen sequence.
 

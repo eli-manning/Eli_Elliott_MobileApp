@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: secure_storage_keys.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 6/12/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file contains the keys to be used for secure storage.
 
 ////////////////////////////////////////////////////////////////////////////////////////////

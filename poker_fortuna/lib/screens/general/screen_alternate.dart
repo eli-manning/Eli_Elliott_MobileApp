@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Filename: screen_alternative.dart
-// Original Author: Dan Grissom
+// Author: Eli Manning
 // Creation Date: 10/31/2024
-// Copyright: (c) 2024 CSC322
+
 // Description: This file contains the screen for a dummy alternative screen
 //               history screen.
 
