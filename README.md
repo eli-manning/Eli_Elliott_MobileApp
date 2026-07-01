@@ -22,4 +22,4 @@ flutter pub get
 flutter run -d <device>
 ```
 
-Some of the Firebase-backed apps (`login_app`, `login_page`) ship with a working `firebase_options.dart` for a demo project; point them at your own Firebase project via `flutterfire configure` if you want persistent data.
+The Firebase-backed apps (`login_app`, `login_page`) don't ship with `firebase_options.dart` — run `flutterfire configure` in that project's directory to generate it against your own Firebase project before running.
